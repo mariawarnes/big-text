@@ -1,0 +1,99 @@
+#include "CenteredListLayout.h"
+#include "CenteredListGeometry.h"
+#include <cmath>
+#include <iostream>
+
+namespace readable {
+bool ResizeTextFonts(RE::GFxValue&, RE::GFxValue&, RE::GFxMovie*, double) { return true; }
+}
+using Value = RE::GFxValue;
+Value Clip() { return Value::Make(Value::Kind::Clip); }
+Value Text(double x, double y, double width, double height) {
+    auto field = Value::Make(Value::Kind::Text);
+    field.SetMember("_x", Value(x)); field.SetMember("_y", Value(y));
+    field.SetMember("_width", Value(width)); field.SetMember("_height", Value(height));
+    field.SetMember("align", Value("right")); return field;
+}
+Value List() {
+    auto list = Clip(), border = Clip();
+    for (const char* method : {"UpdateList", "GetClipByIndex", "numTopHalfEntries"})
+        list.SetMember(method, Value("native API"));
+    list.SetMember("iNumTopHalfEntries", Value(1)); list.SetMember("iMaxItemsShown", Value(3));
+    border.SetMember("_width", Value(200)); border.SetMember("_height", Value(200));
+    border.SetMember("_parent", list); list.SetMember("border", border);
+    for (int i = 0; i < 3; ++i) {
+        auto row = Clip(), field = Text(2, 3, 196, 30);
+        row.SetMember("_y", Value(45 + i * 35)); row.SetMember("_parent", list);
+        field.SetMember("_parent", row); row.SetMember("textField", field);
+        list.SetMember(("Entry" + std::to_string(i)).c_str(), row);
+    }
+    return list;
+}
+int main() {
+    int failures = 0;
+    auto check = [&](bool ok, const char* message) { if (!ok) { ++failures; std::cerr << message << '\n'; } };
+    auto near = [](double a, double b) { return std::abs(a - b) < .0001; };
+    RE::GFxMovie movie;
+    auto run = [&](Value& list, double factor) {
+        std::vector<Value> visited{list}; // Same entry state as Plugin::Walk.
+        return readable::ResizeCenteredList(list, &movie, factor, visited);
+    };
+    auto list = List(); Value row, field;
+    list.GetMember("Entry1", &row); row.GetMember("textField", &field);
+    for (double factor : {1.45, 2.0, 2.5, 1.0, 1.5}) {
+        check(run(list, factor), "native list is owned by the adapter");
+        check(near(RE::TestNumber(list, "_xscale"), 100 * factor) &&
+            near(RE::TestNumber(list, "_yscale"), 100 * factor), "production adapter applies requested magnification");
+        double x = 198, y = 98; RE::TestToGlobal(list, x, y);
+        check(near(x, 198) && near(y, 98), "selected label stays at the fixed native alignment point");
+        check(near(RE::TestNumber(field, "_height"), 30) && near(RE::TestNumber(row, "_y"), 80),
+            "native row geometry stays unmodified while its parent enlarges");
+        check(field.node->unsupportedTextMethods == 0, "adapter never calls MovieClip methods on TextField");
+    }
+    for (int tick = 0; tick < 1000; ++tick) run(list, 1.5);
+    check(near(RE::TestNumber(list, "_yscale"), 150), "idle adapter refreshes do not compound enlargement");
+    run(list, 1);
+    Value mask; list.GetMember("testMask", &mask);
+    check(mask.kind == Value::Kind::Null && near(RE::TestNumber(list, "_y"), 0), "reset removes owned mask and restores position");
+
+    auto unavailableViewport = List(); unavailableViewport.node->failDrawing = true;
+    run(unavailableViewport, 1.75);
+    check(near(RE::TestNumber(unavailableViewport, "_yscale"), 175), "optional mask failure cannot disable text enlargement");
+
+    auto dialogue = List(), holder = Clip(), menu = Clip();
+    dialogue.SetMember("SetSelectedTopic", Value("native dialogue API"));
+    dialogue.SetMember("_parent", holder); dialogue.SetMember("fCenterY", Value(98));
+    dialogue.SetMember("_x", Value(50)); dialogue.SetMember("_y", Value(270));
+    holder.SetMember("List_mc", dialogue); menu.SetMember("TopicListHolder", holder);
+    menu.SetMember("TopicList", dialogue); menu.SetMember("PopulateDialogueLists", Value("native API"));
+    auto prepare = [&](double factor) { std::vector<Value> visited;
+        readable::PrepareDialogueList(menu, &movie, factor, visited); return visited; };
+    menu.SetMember("eMenuState", Value(3)); dialogue.SetMember("_alpha", Value(0));
+    auto claimed = prepare(1.75);
+    check(claimed.size() == 2 && holder.node->transformWrites == 0 && dialogue.node->transformWrites == 0,
+        "dialogue aliases are claimed during reveal without freezing its timeline");
+    menu.SetMember("eMenuState", Value(1)); dialogue.SetMember("_alpha", Value(100));
+    for (double factor : {1.75, 2.5, 1.0, 1.75}) {
+        prepare(factor);
+        check(near(RE::TestNumber(holder, "_yscale"), 100 * factor), "dialogue holder applies requested magnification");
+        check(dialogue.node->transformWrites == 0 && near(RE::TestNumber(dialogue, "_yscale"), 100),
+            "animated dialogue list never receives a script transform");
+        double x = 248, y = 368; RE::TestToGlobal(holder, x, y);
+        check(near(x, 248) && near(y, 368), "dialogue selected row retains its native anchor");
+    }
+    menu.SetMember("eMenuState", Value(2)); dialogue.SetMember("_alpha", Value(0)); prepare(1.75);
+    menu.SetMember("eMenuState", Value(1)); dialogue.SetMember("_alpha", Value(100)); prepare(1.75);
+    check(near(RE::TestNumber(dialogue, "_alpha"), 100) && dialogue.node->transformWrites == 0,
+        "subsequent topics can fade out and reveal again under native control");
+    check(!dialogue.HasMember("testMask"), "dialogue reveal keeps its native holder mask without a second dynamic mask");
+
+    auto initializing = List(); initializing.SetMember("iMaxItemsShown", Value(0));
+    check(run(initializing, 2), "initializing native list is claimed without resizing fonts");
+    initializing.SetMember("iMaxItemsShown", Value(3)); run(initializing, 2);
+    check(near(RE::TestNumber(initializing, "_yscale"), 200), "completed initialization applies selected magnification");
+
+    auto skyUI = List(), layout = Value::Make(Value::Kind::Object);
+    layout.SetMember("columnLayoutData", Value::Make(Value::Kind::Array)); skyUI.SetMember("layout", layout);
+    check(!run(skyUI, 2) && near(RE::TestNumber(skyUI, "_yscale"), 100), "SkyUI table retains its own adapter");
+    return failures ? 1 : 0;
+}

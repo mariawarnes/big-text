@@ -1,0 +1,39 @@
+name: Build release
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+      - name: Unit tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Stage mod
+        run: cmake --install build --config Release --component Mod --prefix dist/package
+      - name: Stage corresponding source
+        run: cmake --install build --config Release --component Source --prefix dist/source-package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BigText-1.0.0
+          path: dist/package/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BigText-1.0.0-source
+          path: dist/source-package/
+
+
+
+
+
+
+
+
+
+
+
+
+
+

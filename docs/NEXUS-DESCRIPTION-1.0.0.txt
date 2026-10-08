@@ -1,0 +1,28 @@
+[size=6][b]Big Text[/b][/size]
+Adjustable interface text for Skyrim SE / AE.
+
+Make Skyrim easier to read with larger text and separate size settings for books, dialogue, inventory, the journal, subtitles and more. Start at 125%, then choose a size from 100% to 250%. Your global setting is saved for the next launch.
+
+[b]Features[/b]
+• F6 / F7: smaller / larger text.
+• F8: toggle original and configured sizes.
+• F10: reload your INI.
+• Independent percentages for different interface areas, including recognized SkyUI item menus.
+• Layout adjustments for journal panels, item information, map labels, notifications and button prompts.
+• Native SKSE plugin: no ESP, Papyrus scripts, MCM or bundled replacement game interface assets.
+
+[b]Requirements[/b]
+Windows Skyrim SE / AE, matching SKSE64, matching Address Library and a current Visual C++ v14 x64 redistributable. SkyUI is optional.
+Target runtimes: 1.5.97, 1.6.x, 1.7.99 and 1.7.104. Local in-game testing used 1.7.104 / SKSE 2.3.1. VR and Original/Legendary Edition are not targets.
+
+[b]Installation[/b]
+Install the main archive with Mod Organizer 2 or Vortex and launch through SKSE. For manual installation, copy its SKSE folder into Data. When upgrading, preserve your existing ReadableSkyrim.ini.
+
+[b]Separate sizes[/b]
+Edit Data/SKSE/Plugins/ReadableSkyrim.ini. Under [TextSizes], Books=175 gives 175% book text and SkyUI=125 gives 125% for recognized SkyUI menus. Zero inherits the global setting; 100 is original size; 250 is the maximum. Explicit area settings stay fixed when F6/F7 change the global size.
+
+[b]Compatibility[/b]
+Some panels fit text below the requested size when space is limited. Very large sizes, long translations and custom UI layouts can need further adjustment. The latest dialogue-reveal and item-card fade fixes still await final in-game confirmation. Please report your game/SKSE version, UI mods, size setting, reproduction steps and a screenshot when reporting a layout issue.
+
+[b]Source and permissions[/b]
+Original project code is MIT licensed. The linked DLL uses CommonLibSSE-NG under GPL-3.0-or-later with its supplied exceptions. Corresponding source and dependency notices are included with this release.
