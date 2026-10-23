@@ -9,7 +9,7 @@ int main()
     wrapper.SetMember("_parent", menu); card.SetMember("_parent", wrapper);
     card.SetMember("FadeInCard", V("native fade")); card.SetMember("FadeOutCard", V("native fade"));
     V target, parent;
-    if (!readable::ItemCardContainer(card, target, parent) || !(target == wrapper) || !(parent == menu)) return 1;
+    if (!bigtext::ItemCardContainer(card, target, parent) || !(target == wrapper) || !(parent == menu)) return 1;
     // Model the native fade's shared matrix/colour override rule: it can update
     // the card only while no script transform has been assigned to that card.
     for (double factor : {1.25, 2.5, 1.0, 1.75}) {
@@ -23,6 +23,6 @@ int main()
     }
     if (RE::TestNumber(card, "_xscale") != 100 || wrapper.node->transformWrites != 4) return 1;
     auto unsupported = V::Make(V::Kind::Clip);
-    if (readable::ItemCardContainer(unsupported, target, parent)) return 1;
+    if (bigtext::ItemCardContainer(unsupported, target, parent)) return 1;
     return 0;
 }

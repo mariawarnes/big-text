@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace readable {
+namespace bigtext {
 inline double FitWidgetScale(double requested, double width, double height, double availableWidth, double availableHeight)
 {
     if (width <= 0 || height <= 0) return 1;

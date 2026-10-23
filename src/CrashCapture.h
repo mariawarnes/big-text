@@ -1,5 +1,5 @@
 #pragma once
 #include <filesystem>
-namespace readable {
+namespace bigtext {
 bool InstallCrashCapture(const std::filesystem::path& directory);
 }

@@ -10,7 +10,7 @@ struct Value {
     bool object = true;
     double number = 0;
     std::map<std::string, Value> members;
-    readable::WidgetBounds bounds{-75, -150, 325, 0};
+    bigtext::WidgetBounds bounds{-75, -150, 325, 0};
     double x = 17, scale = 100;
     int measurements = 0;
     bool measuredOriginal = true;
@@ -48,11 +48,11 @@ int main()
     auto restore = [&] { clip.x = 17; clip.scale = 100; };
     for (int tick = 0; tick < 10000; ++tick) {
         const double factor = tick < 4000 ? 1.7 : tick < 7000 ? 1.0 : 2.0;
-        auto bounds = readable::RememberWidgetBounds(clip, state, restore);
+        auto bounds = bigtext::RememberWidgetBounds(clip, state, restore);
         check(bounds.has_value(), "populated item card provides bounds");
         if (!bounds) break;
         const double centre = (bounds->left + bounds->right) / 2;
-        clip.x = readable::AnchoredPosition(17, 17 + centre, factor);
+        clip.x = bigtext::AnchoredPosition(17, 17 + centre, factor);
         clip.scale = 100 * factor;
         check(std::abs(clip.x + centre * factor - 142) < .0001,
             "item centre remains fixed across timer ticks, size changes, and reset");
@@ -66,7 +66,7 @@ int main()
 
     clip.SetMember("_currentframe", Value(2.0));
     clip.bounds = {-100, -240, 450, 0};
-    auto apparel = readable::RememberWidgetBounds(clip, state, restore);
+    auto apparel = bigtext::RememberWidgetBounds(clip, state, restore);
     check(apparel && apparel->right == 450 && apparel->top == -240,
         "a new item-card timeline frame captures its own geometry");
     check(clip.measurements == 2 && clip.measuredOriginal,
@@ -74,12 +74,12 @@ int main()
 
     clip.SetMember("_currentframe", Value(3.0));
     clip.bounds = {0, 0, 0, 0};
-    check(!readable::RememberWidgetBounds(clip, state, restore), "empty initialization frame is not cached");
+    check(!bigtext::RememberWidgetBounds(clip, state, restore), "empty initialization frame is not cached");
     clip.bounds = {-75, -150, 325, 0};
-    check(readable::RememberWidgetBounds(clip, state, restore).has_value(),
+    check(bigtext::RememberWidgetBounds(clip, state, restore).has_value(),
         "an initially empty frame is retried when content is ready");
     clip.SetMember("_currentframe", Value(4.0));
     clip.bounds.right = std::numeric_limits<double>::infinity();
-    check(!readable::RememberWidgetBounds(clip, state, restore), "non-finite bounds are rejected");
+    check(!bigtext::RememberWidgetBounds(clip, state, restore), "non-finite bounds are rejected");
     return failures ? 1 : 0;
 }

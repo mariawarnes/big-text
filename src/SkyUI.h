@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace readable {
+namespace bigtext {
 inline unsigned SkyUIVisibleRows(double listHeight, double rowHeight)
 {
     if (!std::isfinite(listHeight) || !std::isfinite(rowHeight) || listHeight <= 0 || rowHeight <= 0) return 0;

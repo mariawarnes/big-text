@@ -9,12 +9,12 @@ int main()
         if (!ok) { std::cerr << message << '\n'; ++failures; }
     };
     auto near = [](double a, double b) { return std::abs(a - b) < .00001; };
-    const readable::CenteredListTransform native{34, 72, 80, 110};
+    const bigtext::CenteredListTransform native{34, 72, 80, 110};
     // These anchors cover left-aligned inventory, right-aligned categories and
     // a centred label. Geometry is expressed in the list's native coordinates.
     for (double anchorX : {0.0, 100.0, 200.0}) {
         for (double factor : {1.0, 1.2, 1.5, 2.5, 1.0}) {
-            const auto scaled = readable::ScaleCenteredList(native, anchorX, 176, factor);
+            const auto scaled = bigtext::ScaleCenteredList(native, anchorX, 176, factor);
             check(near(scaled.x + anchorX * scaled.xScale / 100,
                 native.x + anchorX * native.xScale / 100), "horizontal alignment remains at its native anchor");
             check(near(scaled.y + 176 * scaled.yScale / 100,
@@ -30,25 +30,25 @@ int main()
                 near(scaled.xScale, native.xScale) && near(scaled.yScale, native.yScale), "reset restores native transform");
             auto current = scaled;
             for (unsigned i = 0; i < 10000; ++i) {
-                const readable::CenteredListTransform base{
-                    readable::NativeListValue(current.x + .02, native.x, scaled.x),
-                    readable::NativeListValue(current.y - .02, native.y, scaled.y),
-                    readable::NativeListValue(current.xScale, native.xScale, scaled.xScale),
-                    readable::NativeListValue(current.yScale, native.yScale, scaled.yScale)};
-                current = readable::ScaleCenteredList(base, anchorX, 176, factor);
+                const bigtext::CenteredListTransform base{
+                    bigtext::NativeListValue(current.x + .02, native.x, scaled.x),
+                    bigtext::NativeListValue(current.y - .02, native.y, scaled.y),
+                    bigtext::NativeListValue(current.xScale, native.xScale, scaled.xScale),
+                    bigtext::NativeListValue(current.yScale, native.yScale, scaled.yScale)};
+                current = bigtext::ScaleCenteredList(base, anchorX, 176, factor);
             }
             check(near(current.x, scaled.x) && near(current.y, scaled.y) &&
                 near(current.xScale, scaled.xScale), "idle refreshes and rounding never accumulate drift");
         }
     }
-    check(readable::NativeListValue(40, 34, -12) == 40, "native animation can update a list position");
-    check(readable::NativeListValue(90, 80, 200) == 90, "native scale change becomes the new baseline");
-    const readable::CenteredListBounds authored{-12, 10, 212, 362};
+    check(bigtext::NativeListValue(40, 34, -12) == 40, "native animation can update a list position");
+    check(bigtext::NativeListValue(90, 80, 200) == 90, "native scale change becomes the new baseline");
+    const bigtext::CenteredListBounds authored{-12, 10, 212, 362};
     for (double scale : {65.0, 100.0, 140.0, -100.0}) {
-        const readable::CenteredListTransform basis{34, 72, scale, scale};
+        const bigtext::CenteredListTransform basis{34, 72, scale, scale};
         for (double factor : {1.0, 1.2, 2.0, 2.5, 1.0}) {
-            const auto scaled = readable::ScaleCenteredList(basis, 200, 176, factor);
-            const auto mask = readable::CenteredListMask(authored, 176, factor);
+            const auto scaled = bigtext::ScaleCenteredList(basis, 200, 176, factor);
+            const auto mask = bigtext::CenteredListMask(authored, 176, factor);
             check(near(scaled.y + mask.top * scaled.yScale / 100, basis.y + authored.top * scale / 100) &&
                 near(scaled.y + mask.bottom * scaled.yScale / 100, basis.y + authored.bottom * scale / 100),
                 "viewport top and bottom stay at native parent-space positions at every scale");
@@ -60,7 +60,7 @@ int main()
             if (factor == 1) check(near(mask.top, authored.top) && near(mask.bottom, authored.bottom),
                 "reset has native viewport geometry before removing the owned mask");
             for (unsigned tick = 0; tick < 10000; ++tick) {
-                const auto next = readable::CenteredListMask(authored, 176, factor);
+                const auto next = bigtext::CenteredListMask(authored, 176, factor);
                 check(near(next.top, mask.top) && near(next.bottom, mask.bottom),
                     "idle mask refresh never reuses transformed output as a new baseline");
             }

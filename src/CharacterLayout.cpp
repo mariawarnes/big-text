@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-namespace readable {
+namespace bigtext {
 namespace {
 std::optional<double> Number(RE::GFxValue& value, const char* name)
 {
@@ -25,7 +25,7 @@ void Mark(RE::GFxValue& value, std::vector<RE::GFxValue>& visited)
 }
 bool Geometry(RE::GFxValue& value, RE::GFxMovie* movie, RE::GFxValue& state)
 {
-    if (value.GetMember("__readableCharacter", &state) && state.IsObject()) return true;
+    if (value.GetMember("__bigTextCharacter", &state) && state.IsObject()) return true;
     const auto sx = Number(value, "_xscale"), sy = Number(value, "_yscale");
     if (!sx || !sy || std::abs(*sx) < .01 || std::abs(*sy) < .01) return false;
     movie->CreateObject(&state);
@@ -37,7 +37,7 @@ bool Geometry(RE::GFxValue& value, RE::GFxMovie* movie, RE::GFxValue& state)
         RE::GFxValue original;
         if (value.GetMember(key, &original)) state.SetMember(key, original);
     }
-    return value.SetMember("__readableCharacter", state);
+    return value.SetMember("__bigTextCharacter", state);
 }
 template<class Each>
 void Entries(RE::GFxValue& list, Each each)
@@ -124,9 +124,9 @@ bool SliderRow(RE::GFxValue& row, RE::GFxMovie* movie, double factor, std::vecto
     MarkEntry(row, visited);
     const double beforeHeight = Number(row, "_height").value_or(0);
     const double beforeY = Number(slider, "_y").value_or(0);
-    if (!field.GetMember("__readableSkyrimFontState", &fonts) || !fonts.IsObject()) {
+    if (!field.GetMember("__bigTextFontState", &fonts) || !fonts.IsObject()) {
         movie->CreateObject(&fonts);
-        field.SetMember("__readableSkyrimFontState", fonts);
+        field.SetMember("__bigTextFontState", fonts);
     }
     ResizeTextFonts(field, fonts, movie, factor);
     field.SetMember("autoSize", RE::GFxValue("none"));

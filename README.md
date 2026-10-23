@@ -19,11 +19,9 @@ SkyUI is optional. Original/Legendary Edition, VR, consoles, Game Pass and Epic 
 2. For manual installation, copy the ZIP's `SKSE` folder into Skyrim's `Data` folder.
 3. Launch through SKSE. Start at the default size, then adjust to suit your display.
 
-When upgrading, fully close Skyrim and preserve your existing `Data/SKSE/Plugins/ReadableSkyrim.ini` if your mod manager offers to replace it. The supplied INI contains the defaults.
+When upgrading, fully close Skyrim and preserve your existing `Data/SKSE/Plugins/BigText.ini` if your mod manager offers to replace it. The supplied INI contains the defaults.
 
-Big Text was developed as Readable Skyrim. The DLL, INI and log retain their `ReadableSkyrim` filenames for upgrade compatibility; the mod title and in-game notifications use **Big Text**.
-
-To uninstall, close Skyrim and disable the mod in your manager. Manual installs can remove `ReadableSkyrim.dll` and `ReadableSkyrim.ini` from `Data/SKSE/Plugins`.
+To uninstall, close Skyrim and disable the mod in your manager. Manual installs can remove `BigText.dll` and `BigText.ini` from `Data/SKSE/Plugins`.
 
 ## Controls
 
@@ -38,7 +36,7 @@ The global size and original-size toggle are saved automatically. After toggling
 
 ## Independent text sizes
 
-Edit `Data/SKSE/Plugins/ReadableSkyrim.ini`, or your mod manager's active copy. `Scale=1.50` under `[General]` means 150% globally. The `[TextSizes]` section uses percentages:
+Edit `Data/SKSE/Plugins/BigText.ini`, or your mod manager's active copy. `Scale=1.50` under `[General]` means 150% globally. The `[TextSizes]` section uses percentages:
 
 ```ini
 [TextSizes]
@@ -50,7 +48,12 @@ Journal=150
 MessageBoxes=150
 ```
 
-`0` inherits the global size, `100` uses original size, and `250` is the maximum. Available areas are `HUD`, `Dialogue`, `Inventory`, `Magic`, `Barter`, `Container`, `Journal`, `Books`, `Map`, `Skills`, `MainMenu`, `MessageBoxes`, `Subtitles`, `SkyUI` and `Other`.
+`0` inherits the global size, `100` uses original size, and `250` is the maximum. Available areas are `HUD`, `Dialogue`, `Inventory`, `Magic`, `Barter`, `Container`, `Journal`, `Books`, `Map`, `Skills`, `MainMenu`, `MessageBoxes`, `Subtitles`, `SkyUI`, `Console` and `Other`.
+
+Two switches under `[General]`:
+
+- `ScaleMainMenu=0` leaves the start menu (title, load and save screens) completely untouched. The default is `1`.
+- `RepaginateBooks=0` enlarges existing book pages only, without repaginating. The default is `1`, which flows enlarged book text onto additional pages.
 
 F6/F7 change the global size; explicit area percentages stay fixed. F8 restores all areas to original size and F10 reloads INI edits. The legacy `[Menus]` multipliers apply when the corresponding percentage is zero. `SkyUI` takes precedence for recognized SkyUI item menus and tabular lists; it does not target every third-party MCM panel.
 
@@ -60,7 +63,7 @@ For spoken subtitles, enable Dialogue Subtitles and General Subtitles in Skyrim'
 
 Very large text or long translations can exceed a panel's available space. Some layouts fit below the requested size to remain usable. Custom interface replacements that rename or restructure native controls may need their own adapters. Test your chosen sizes with your installed UI mods.
 
-The log is `Documents/My Games/Skyrim Special Edition/SKSE/ReadableSkyrim.log`. When reporting an issue, include the game/SKSE version, UI mods, text size, steps to reproduce and a screenshot. The 1.0 public build does not install the development crash-dump handler.
+The log is `Documents/My Games/Skyrim Special Edition/SKSE/BigText.log`. When reporting an issue, include the game/SKSE version, UI mods, text size, steps to reproduce and a screenshot. The 1.0 public build does not install the development crash-dump handler.
 
 See [release notes](docs/RELEASE-NOTES-1.0.0.md) and the [in-game test checklist](docs/TESTING.md). Automated tests verify calculations and adapters; they do not render Skyrim. The latest dialogue-reveal and item-card fade changes still need final in-game confirmation.
 
@@ -74,7 +77,7 @@ cmake --build build --config Release --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-Development dump capture can be enabled explicitly with `-DREADABLE_ENABLE_CRASH_CAPTURE=ON`. It is off by default. The [development history](docs/DEVELOPMENT-HISTORY.md) records earlier iterations.
+Development dump capture can be enabled explicitly with `-DBIGTEXT_ENABLE_CRASH_CAPTURE=ON`. It is off by default. The [development history](docs/DEVELOPMENT-HISTORY.md) records earlier iterations.
 
 ## Licensing
 

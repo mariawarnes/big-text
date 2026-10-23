@@ -3,8 +3,8 @@
 #include <cmath>
 #include <iostream>
 
-namespace readable {
-bool ResizeTextFonts(RE::GFxValue&, RE::GFxValue&, RE::GFxMovie*, double) { return true; }
+namespace bigtext {
+bool ResizeTextFonts(RE::GFxValue&, RE::GFxValue&, RE::GFxMovie*, double, bool) { return true; }
 }
 using Value = RE::GFxValue;
 Value Clip() { return Value::Make(Value::Kind::Clip); }
@@ -36,7 +36,7 @@ int main() {
     RE::GFxMovie movie;
     auto run = [&](Value& list, double factor) {
         std::vector<Value> visited{list}; // Same entry state as Plugin::Walk.
-        return readable::ResizeCenteredList(list, &movie, factor, visited);
+        return bigtext::ResizeCenteredList(list, &movie, factor, visited);
     };
     auto list = List(); Value row, field;
     list.GetMember("Entry1", &row); row.GetMember("textField", &field);
@@ -67,7 +67,7 @@ int main() {
     holder.SetMember("List_mc", dialogue); menu.SetMember("TopicListHolder", holder);
     menu.SetMember("TopicList", dialogue); menu.SetMember("PopulateDialogueLists", Value("native API"));
     auto prepare = [&](double factor) { std::vector<Value> visited;
-        readable::PrepareDialogueList(menu, &movie, factor, visited); return visited; };
+        bigtext::PrepareDialogueList(menu, &movie, factor, visited); return visited; };
     menu.SetMember("eMenuState", Value(3)); dialogue.SetMember("_alpha", Value(0));
     auto claimed = prepare(1.75);
     check(claimed.size() == 2 && holder.node->transformWrites == 0 && dialogue.node->transformWrites == 0,

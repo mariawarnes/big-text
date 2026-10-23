@@ -4,7 +4,7 @@ Release prepared: 8 October 2026.
 
 The first numbered release brings the text-resizing and layout work from 0.2.26 into a distribution with a clean installation guide, matching source archive and thumbnail.
 
-The release is named **Big Text**, with matching thumbnail, download names, plugin display name and in-game notifications. Existing `ReadableSkyrim.dll`, `ReadableSkyrim.ini` and log filenames remain for upgrade compatibility.
+The release is named **Big Text**, with matching thumbnail, download names, plugin display name and in-game notifications. The DLL, INI and log files are named `BigText`.
 
 - Adjustable 100–250% text size, with 125% defaults and configurable shortcuts.
 - Saved global size and toggle state restored on the next launch.

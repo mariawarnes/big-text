@@ -1,4 +1,4 @@
-# Readable Skyrim
+# Big Text
 
 An experimental PC Skyrim SE/AE accessibility mod that magnifies UI text for players with low vision. Default magnification is **125%**, adjustable from **100% to 250%**. It enlarges fonts and gives text boxes additional height, preserving existing fonts, translations and rich text. Horizontal constraints may still fit text below the requested size. It does not replace Bethesda interface assets.
 
@@ -18,11 +18,11 @@ Version **0.2.0** had an incorrect structure-compatibility declaration and was r
 ## Install
 
 1. Install the matching SKSE64 and Address Library prerequisites.
-2. Build the project below, or use the locally generated `dist/ReadableSkyrim-0.2.26-experimental.zip` when supplied.
+2. Build the project below, or use the locally generated `dist/BigText-0.2.26-experimental.zip` when supplied.
 3. Install that ZIP through Mod Organizer 2 or Vortex. Its root contains `SKSE/Plugins`, which belongs under the game's `Data` directory. For manual installation, copy the archive's `SKSE` folder into `Data`.
 4. Launch Skyrim through SKSE. Start with a test save and a modest text size.
 
-No ESP, Papyrus scripts, MCM, or save-game records are used. Close Skyrim and disable this mod in your manager to uninstall. For manual uninstall, remove only `Data/SKSE/Plugins/ReadableSkyrim.dll` and `ReadableSkyrim.ini`.
+No ESP, Papyrus scripts, MCM, or save-game records are used. Close Skyrim and disable this mod in your manager to uninstall. For manual uninstall, remove only `Data/SKSE/Plugins/BigText.dll` and `BigText.ini`.
 
 ## Controls
 
@@ -35,7 +35,7 @@ No ESP, Papyrus scripts, MCM, or save-game records are used. Close Skyrim and di
 
 In 0.2.6, after F8 shows original size, F7 starts from 100% (110% with the default step), and F6 stays at 100%. An adjustment discards the previously remembered size. Pressing F8 twice without an adjustment still toggles back to that remembered size.
 
-Changes take effect on the next UI refresh, normally on the 16ms timer while the movie is advancing. F6/F7 size changes and the F8 toggle are saved automatically to `Data/SKSE/Plugins/ReadableSkyrim.ini`, so the next launch restores the last selected size and toggle state. Other settings and key bindings are preserved. A notification reports write failures. Mod managers may redirect this file or replace it during redeployment. `Scale=1.50` means 150%. F10 reloads the INI values.
+Changes take effect on the next UI refresh, normally on the 16ms timer while the movie is advancing. F6/F7 size changes and the F8 toggle are saved automatically to `Data/SKSE/Plugins/BigText.ini`, so the next launch restores the last selected size and toggle state. Other settings and key bindings are preserved. A notification reports write failures. Mod managers may redirect this file or replace it during redeployment. `Scale=1.50` means 150%. F10 reloads the INI values.
 
 Shortcuts are configurable DirectInput scan codes; set a key to `0` to disable it. They are not consumed, so remove conflicting game or mod bindings. Controller users can configure the INI or map a controller button to a shortcut; there is no native controller settings screen.
 
@@ -56,7 +56,7 @@ MainMenu=125
 
 Other available keys are `HUD`, `Dialogue`, `Magic`, `Barter`, `Container`, `Journal`, `Map`, `Skills`, `Subtitles`, and `Other`. `Books` covers books/notes using the book movie. `SkyUI` overrides recognized SkyUI item menus and tabular lists; it takes precedence over `Inventory`, `Magic`, `Barter`, or `Container` for those menus. It does not target every third-party MCM panel. `MessageBoxes` includes fast travel, while `MainMenu` covers the title screen and its load preview.
 
-F6/F7 save changes to the global size; explicit percentages stay fixed. F8 toggles all areas back to original size, and F10 reloads INI edits. Existing `[Menus] Book` and other multipliers continue to work when the corresponding percentage is zero. Edit the game's `Data/SKSE/Plugins/ReadableSkyrim.ini` (or the active mod-manager copy); updates to the supplied example INI do not override an already installed copy automatically.
+F6/F7 save changes to the global size; explicit percentages stay fixed. F8 toggles all areas back to original size, and F10 reloads INI edits. Existing `[Menus] Book` and other multipliers continue to work when the corresponding percentage is zero. Edit the game's `Data/SKSE/Plugins/BigText.ini` (or the active mod-manager copy); updates to the supplied example INI do not override an already installed copy automatically.
 
 ## Subtitles
 
@@ -102,7 +102,7 @@ The resizer now reads character-range `getTextFormat().size`, changes only size 
 
 Outside the grouped widgets described below, horizontal positions, widths and transforms stay unchanged. Fields get additional vertical space; fitting remains available for constrained fields. The journal adapter uses the shared detail viewport described below while enlargement is active. SkyUI tabular lists retain their separate font/row-height adapter.
 
-**This remains experimental.** Long text can still fit below the requested size when it reaches available width or journal height limits. Other fixed menus can overlap at large sizes because not every layout has a spacing adapter. Books retain their original pagination; full-page enlargement and arbitrary menu reflow are not solved. Static text and images are resized only when inside a recognized grouped widget; other unexposed content remains unchanged. Highly complex formatting can exceed the traversal budget and is skipped.
+**This remains experimental.** Long text can still fit below the requested size when it reaches available width or journal height limits. Other fixed menus can overlap at large sizes because not every layout has a spacing adapter. Books retained their original pagination in this build (superseded: the plugin now repaginates enlarged books through `BookRepagination.cpp`); arbitrary menu reflow is not solved. Static text and images are resized only when inside a recognized grouped widget; other unexposed content remains unchanged. Highly complex formatting can exceed the traversal budget and is skipped.
 
 The log now records `TextFormat resize: applied=..., requested=..., firstGlyphSize=...` after a requested scale changes. `applied=true` means font-size writes passed readback checks, not that the entire screen was visually validated. Build/unit tests do not establish actual in-game appearance.
 
@@ -112,7 +112,7 @@ Version 0.2.5 retains the source-informed adapter for SkyUI's `TabularList`/`Lis
 
 Column widths and sorting-header text are preserved, so long names can still truncate. SkyUI's status icons may grow with the row height through SkyUI's own renderer. MCM and non-tabular screens use the bounded font resizer; actual enlargement depends on available space. No SkyUI SWF, scripts, config files or version checks are replaced. Other UI overhauls and custom forks need separate validation.
 
-The adapter was reviewed against upstream [SkyUI source](https://github.com/schlangster/skyui/tree/835428728e2305865e220fdfc99d791434955eb1/src/Common/skyui/components/list). **In-game SkyUI compatibility is not yet verified.** Check scrolling, mouse/controller selection, search, column sorting and F8 restoration before relying on this build. Existing SkyUI font settings remain the starting size; Readable Skyrim multiplies them.
+The adapter was reviewed against upstream [SkyUI source](https://github.com/schlangster/skyui/tree/835428728e2305865e220fdfc99d791434955eb1/src/Common/skyui/components/list). **In-game SkyUI compatibility is not yet verified.** Check scrolling, mouse/controller selection, search, column sorting and F8 restoration before relying on this build. Existing SkyUI font settings remain the starting size; Big Text multiplies them.
 
 If a menu becomes hard to use, press F8, reduce `Scale`, or exclude its category with `0` and press F10. Start around 125–150%; validate each menu with your resolution, language, and UI mods.
 
@@ -125,14 +125,14 @@ cmake -S . -B build -A x64
 cmake --build build --config Release --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Mod --prefix dist/package
-Compress-Archive -Path dist/package/* -DestinationPath dist/ReadableSkyrim-0.2.15-diagnostic.zip -Force
+Compress-Archive -Path dist/package/* -DestinationPath dist/BigText-0.2.15-diagnostic.zip -Force
 ```
 
-The first configure downloads pinned CommonLibSSE-NG, DirectXTK, spdlog and rapidcsv sources. No game installation is needed to compile. To build only the engine-independent tests, configure a separate directory with `-DREADABLE_BUILD_PLUGIN=OFF`.
+The first configure downloads pinned CommonLibSSE-NG, DirectXTK, spdlog and rapidcsv sources. No game installation is needed to compile. To build only the engine-independent tests, configure a separate directory with `-DBIGTEXT_BUILD_PLUGIN=OFF`.
 
 ## Troubleshooting and implementation
 
-Check `Documents/My Games/Skyrim Special Edition/SKSE/ReadableSkyrim.log` (the SKSE-provided location may differ by edition/profile), plus `skse64.log`. A timer installation warning means that movie was not registered successfully. An unsupported game version is rejected before plugin logging starts; inspect the SKSE log in that case.
+Check `Documents/My Games/Skyrim Special Edition/SKSE/BigText.log` (the SKSE-provided location may differ by edition/profile), plus `skse64.log`. A timer installation warning means that movie was not registered successfully. An unsupported game version is rejected before plugin logging starts; inspect the SKSE log in that case.
 
 The plugin installs a native callback using each movie's ActionScript `setInterval`. All GFx operations run through that movie callback. Settings are protected with a mutex; the input event handler only changes settings. Each pass traverses display members with cycle detection, a depth limit of 32 and a 4,096-object budget. Metadata lives on each field and is destroyed with the movie; no persistent movie references or game hooks are retained. Bounds protect traversal but can leave very large UI trees partially unmodified. Polling performance needs measurement in-game.
 
@@ -197,7 +197,7 @@ The injected onEnterFrame clip is removed. Other movies use a 16ms timer so resi
 
 ## 0.2.15 diagnostic: capture the original access violation
 
-This build retains 0.2.14 behavior and does not claim to fix the fast-travel crash. It registers a vectored exception observer and writes up to four access-violation minidumps per Skyrim process into the SKSE log directory, named ReadableSkyrim-access-PID-N.dmp. A separate worker writes each dump while the faulting thread waits, preserving the original context. Exception handling then continues unchanged. Dumps stay local.
+This build retains 0.2.14 behavior and does not claim to fix the fast-travel crash. It registers a vectored exception observer and writes up to four access-violation minidumps per Skyrim process into the SKSE log directory, named BigText-access-PID-N.dmp. A separate worker writes each dump while the faulting thread waits, preserving the original context. Exception handling then continues unchanged. Dumps stay local.
 
 A standalone regression test raises a handled access violation, verifies the dump contains the correct exception code and thread, and verifies the application's own handler still runs. Native-size generic message boxes remain excluded from resizing. This diagnostic feature should be removed once the crash has been diagnosed.
 

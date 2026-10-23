@@ -16,10 +16,10 @@ Windows Skyrim SE / AE, matching SKSE64, matching Address Library and a current 
 Target runtimes: 1.5.97, 1.6.x, 1.7.99 and 1.7.104. Local in-game testing used 1.7.104 / SKSE 2.3.1. VR and Original/Legendary Edition are not targets.
 
 [b]Installation[/b]
-Install the main archive with Mod Organizer 2 or Vortex and launch through SKSE. For manual installation, copy its SKSE folder into Data. When upgrading, preserve your existing ReadableSkyrim.ini.
+Install the main archive with Mod Organizer 2 or Vortex and launch through SKSE. For manual installation, copy its SKSE folder into Data. When upgrading, preserve your existing BigText.ini.
 
 [b]Separate sizes[/b]
-Edit Data/SKSE/Plugins/ReadableSkyrim.ini. Under [TextSizes], Books=175 gives 175% book text and SkyUI=125 gives 125% for recognized SkyUI menus. Zero inherits the global setting; 100 is original size; 250 is the maximum. Explicit area settings stay fixed when F6/F7 change the global size.
+Edit Data/SKSE/Plugins/BigText.ini. Under [TextSizes], Books=175 gives 175% book text and SkyUI=125 gives 125% for recognized SkyUI menus. Zero inherits the global setting; 100 is original size; 250 is the maximum. Explicit area settings stay fixed when F6/F7 change the global size.
 
 [b]Compatibility[/b]
 Some panels fit text below the requested size when space is limited. Very large sizes, long translations and custom UI layouts can need further adjustment. The latest dialogue-reveal and item-card fade fixes still await final in-game confirmation. Please report your game/SKSE version, UI mods, size setting, reproduction steps and a screenshot when reporting a layout issue.

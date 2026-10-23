@@ -4,7 +4,7 @@
 #include <atomic>
 #include <cwchar>
 
-namespace readable {
+namespace bigtext {
 namespace {
 using WriteDump = decltype(&MiniDumpWriteDump);
 WriteDump writeDump;
@@ -52,7 +52,7 @@ bool InstallCrashCapture(const std::filesystem::path& directory)
     writeDump = reinterpret_cast<WriteDump>(GetProcAddress(module, "MiniDumpWriteDump"));
     if (!writeDump) return false;
     for (unsigned i = 0; i < 4; ++i) {
-        const auto name = directory / (L"ReadableSkyrim-access-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(i + 1) + L".dmp");
+        const auto name = directory / (L"BigText-access-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(i + 1) + L".dmp");
         if (name.native().size() >= MAX_PATH) return false;
         wcscpy_s(dumpPaths[i], name.c_str());
     }

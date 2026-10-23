@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace readable {
+namespace bigtext {
 namespace {
 std::optional<double> Number(RE::GFxValue& value, const char* name)
 {
@@ -41,7 +41,7 @@ void MarkRow(RE::GFxValue& row, RE::GFxMovie* movie, std::vector<RE::GFxValue>& 
             // A list may become recognizable after its first initialization
             // frame. Undo a generic font pass before owning its parent scale.
             RE::GFxValue fonts;
-            if (child.GetMember("__readableSkyrimFontState", &fonts) && fonts.IsObject())
+            if (child.GetMember("__bigTextFontState", &fonts) && fonts.IsObject())
                 ResizeTextFonts(child, fonts, movie, 1);
         } else {
             RE::GFxValue nested;
@@ -122,7 +122,7 @@ void SaveTransform(RE::GFxValue& state, const char* prefix, CenteredListTransfor
 bool Viewport(RE::GFxValue& list, RE::GFxValue& state, double anchorY, double factor,
     std::vector<RE::GFxValue>& visited)
 {
-    constexpr const char* name = "__readableCenteredMask";
+    constexpr const char* name = "__bigTextCenteredMask";
     RE::GFxValue mask;
     if (factor == 1) {
         // AS2 cannot read an arbitrary prior dynamic mask. Attach only to the
@@ -201,7 +201,7 @@ bool ResizeCenteredList(RE::GFxValue& list, RE::GFxMovie* movie, double factor,
     for (auto& row : shape->rows) MarkRow(row, movie, visited);
     for (auto& half : shape->halves) Mark(half, visited);
     RE::GFxValue state;
-    if (!scaled.GetMember("__readableCenteredList", &state) || !state.IsObject()) {
+    if (!scaled.GetMember("__bigTextCenteredList", &state) || !state.IsObject()) {
         RE::GFxValue field, format, align;
         if (!Display(shape->centre, "textField", field)) return true;
         const auto bounds = ListTextBounds(field, shape->centre, scaled, movie);
@@ -228,7 +228,7 @@ bool ResizeCenteredList(RE::GFxValue& list, RE::GFxMovie* movie, double factor,
             anchorY = Number(point, "y").value_or((bounds->top + bounds->bottom) / 2);
         }
         Set(state, "anchorY", anchorY);
-        if (!scaled.SetMember("__readableCenteredList", state)) return true;
+        if (!scaled.SetMember("__bigTextCenteredList", state)) return true;
     }
     const char* names[]{"x", "y", "sx", "sy"};
     double native[]{current->x, current->y, current->xScale, current->yScale};

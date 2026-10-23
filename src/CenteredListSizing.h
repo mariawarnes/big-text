@@ -1,7 +1,7 @@
 #pragma once
 #include <cmath>
 
-namespace readable {
+namespace bigtext {
 struct CenteredListTransform {
     double x, y, xScale, yScale;
 };

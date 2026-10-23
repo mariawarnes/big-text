@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <string>
 
-namespace readable {
+namespace bigtext {
 inline bool PersistSize(const std::filesystem::path& path, bool enabled, double scale)
 {
     const auto filename = path.wstring();

@@ -18,8 +18,8 @@ int main()
 {
     const auto directory = std::filesystem::absolute("crash-capture-test");
     std::filesystem::create_directories(directory);
-    if (!readable::InstallCrashCapture(directory) || !TriggerHandledException()) return 1;
-    const auto path = directory / (L"ReadableSkyrim-access-" + std::to_wstring(GetCurrentProcessId()) + L"-1.dmp");
+    if (!bigtext::InstallCrashCapture(directory) || !TriggerHandledException()) return 1;
+    const auto path = directory / (L"BigText-access-" + std::to_wstring(GetCurrentProcessId()) + L"-1.dmp");
     std::ifstream file(path, std::ios::binary);
     MINIDUMP_HEADER header{};
     if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) || header.Signature != MINIDUMP_SIGNATURE) return 2;

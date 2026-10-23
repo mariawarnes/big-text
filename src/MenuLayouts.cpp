@@ -7,7 +7,7 @@
 #include <optional>
 #include <string_view>
 
-namespace readable {
+namespace bigtext {
 namespace {
 std::optional<double> Number(RE::GFxValue& value, const char* key)
 {
@@ -35,7 +35,7 @@ std::optional<Rect> Bounds(RE::GFxValue& value, RE::GFxValue& space)
 }
 bool Geometry(RE::GFxValue& value, RE::GFxMovie* movie, RE::GFxValue& state)
 {
-    if (value.GetMember("__readableMenuGeometry", &state) && state.IsObject()) return true;
+    if (value.GetMember("__bigTextMenuGeometry", &state) && state.IsObject()) return true;
     const auto x = Number(value, "_x"), y = Number(value, "_y"), sx = Number(value, "_xscale"), sy = Number(value, "_yscale");
     const auto width = Number(value, "_width"), height = Number(value, "_height");
     // Do not freeze a timeline's zero-scale reveal frame as its baseline.
@@ -47,7 +47,7 @@ bool Geometry(RE::GFxValue& value, RE::GFxMovie* movie, RE::GFxValue& state)
         RE::GFxValue original;
         if (value.GetMember(key, &original)) state.SetMember(key, original);
     }
-    return value.SetMember("__readableMenuGeometry", state);
+    return value.SetMember("__bigTextMenuGeometry", state);
 }
 void Transform(RE::GFxValue& value, RE::GFxValue& state, double factor, double ax, double ay)
 {
@@ -60,7 +60,7 @@ void Transform(RE::GFxValue& value, RE::GFxValue& state, double factor, double a
 void RestoreText(RE::GFxValue& field, RE::GFxValue& geometry, RE::GFxMovie* movie)
 {
     RE::GFxValue fonts;
-    if (field.GetMember("__readableSkyrimFontState", &fonts) && fonts.IsObject()) ResizeTextFonts(field, fonts, movie, 1);
+    if (field.GetMember("__bigTextFontState", &fonts) && fonts.IsObject()) ResizeTextFonts(field, fonts, movie, 1);
     // Width/height are restored while auto-size is disabled to avoid a restore
     // moving the field's origin before we restore its authored position.
     field.SetMember("autoSize", RE::GFxValue("none"));
@@ -77,9 +77,9 @@ double FlowText(RE::GFxValue& field, RE::GFxValue& geometry, RE::GFxMovie* movie
     double factor, double width, double x, double y)
 {
     RE::GFxValue fonts;
-    if (!field.GetMember("__readableSkyrimFontState", &fonts) || !fonts.IsObject()) {
+    if (!field.GetMember("__bigTextFontState", &fonts) || !fonts.IsObject()) {
         movie->CreateObject(&fonts);
-        field.SetMember("__readableSkyrimFontState", fonts);
+        field.SetMember("__bigTextFontState", fonts);
     }
     ResizeTextFonts(field, fonts, movie, factor);
     field.SetMember("autoSize", RE::GFxValue("none"));

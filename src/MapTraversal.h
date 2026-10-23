@@ -3,7 +3,7 @@
 #include <cmath>
 #include <string>
 
-namespace readable {
+namespace bigtext {
 // Do not enumerate arbitrary map members. Scaleform converts stale MovieClip
 // handles before calling a GFxValue visitor and dereferences null in that step.
 // Resolve only authored text paths and live display-list entries instead.

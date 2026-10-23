@@ -2,7 +2,7 @@
 #include "NotificationSizing.h"
 #include <optional>
 
-namespace readable {
+namespace bigtext {
 namespace {
 std::optional<double> Number(RE::GFxValue& value, const char* name)
 {
@@ -43,13 +43,13 @@ void ScaleNotification(RE::GFxValue& notification, RE::GFxMovie* movie, double f
         if (Display(notification, name, child)) Mark(child, visited);
     }
     RE::GFxValue state;
-    if (!notification.GetMember("__readableNotification", &state) || !state.IsObject()) {
+    if (!notification.GetMember("__bigTextNotification", &state) || !state.IsObject()) {
         const auto sx = Number(notification, "_xscale"), sy = Number(notification, "_yscale");
         // A hidden reveal frame must not become the permanent baseline.
         if (!sx || !sy || std::abs(*sx) < .01 || std::abs(*sy) < .01) return;
         movie->CreateObject(&state);
         if (!state.SetMember("scaleX", RE::GFxValue(*sx)) || !state.SetMember("scaleY", RE::GFxValue(*sy)) ||
-            !notification.SetMember("__readableNotification", state)) return;
+            !notification.SetMember("__bigTextNotification", state)) return;
     }
     const auto sx = Number(state, "scaleX"), sy = Number(state, "scaleY");
     if (!sx || !sy) return;

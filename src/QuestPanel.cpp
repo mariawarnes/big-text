@@ -3,7 +3,7 @@
 #include <cmath>
 #include <string>
 
-namespace readable {
+namespace bigtext {
 namespace {
 double N(RE::GFxValue& v, const char* key, double fallback = 0)
 {
@@ -51,7 +51,7 @@ void ApplyScroll(RE::GFxValue& node, RE::GFxValue& state)
     const double offset = ScrollOffset(N(state, "offset"), content, viewport);
     Put(state, "offset", offset);
     RE::GFxValue clip;
-    if (Child(node, "__readableQuestContent", clip)) Put(clip, "_y", -offset);
+    if (Child(node, "__bigTextQuestContent", clip)) Put(clip, "_y", -offset);
     for (auto key : {"ObjectivesHeader", "ObjectiveList", "questTitleEndpieces"})
         if (Child(node, key, clip)) Put(clip, "_y", N(state, (std::string("y_") + key).c_str()) - offset);
     RE::GFxValue list, scrollbar;
@@ -77,8 +77,8 @@ public:
         if (!args.thisPtr) return;
         auto node = *args.thisPtr;
         RE::GFxValue owner, state;
-        if (node.GetMember("__readableOwner", &owner) && owner.IsDisplayObject()) node = owner;
-        if (!node.GetMember("__readableQuestState", &state) || !state.IsObject() ||
+        if (node.GetMember("__bigTextOwner", &owner) && owner.IsDisplayObject()) node = owner;
+        if (!node.GetMember("__bigTextQuestState", &state) || !state.IsObject() ||
             N(state, "active") == 0 || !Visible(node)) return;
         const double x = N(node, "_xmouse"), y = N(node, "_ymouse");
         const bool inside = x >= N(state, "left") && x <= N(state, "right") + 16 &&
@@ -142,7 +142,7 @@ bool PrepareQuestPanel(RE::GFxValue& node, RE::GFxMovie* movie, double factor)
     RE::GFxValue title, description, list, state;
     if (!node.HasMember("SetDescriptionText") || !Child(node, "QuestTitleText", title) ||
         !Child(node, "DescriptionText", description) || !Child(node, "ObjectiveList", list)) return false;
-    if (!node.GetMember("__readableQuestState", &state) || !state.IsObject()) {
+    if (!node.GetMember("__bigTextQuestState", &state) || !state.IsObject()) {
         if (factor == 1) return false;
         movie->CreateObject(&state);
         Put(state, "top", N(title, "_y") - 8); Put(state, "bottom", 470);
@@ -155,7 +155,7 @@ bool PrepareQuestPanel(RE::GFxValue& node, RE::GFxMovie* movie, double factor)
             Put(state, "scrollTrackStep", N(scrollbar, "trackScrollPageSize", 1));
         }
         Put(state, "active", 0); Put(state, "offset", 0);
-        node.SetMember("__readableQuestState", state);
+        node.SetMember("__bigTextQuestState", state);
         RE::GFxValue rightStick;
         if (node.GetMember("onRightStickInput", &rightStick)) state.SetMember("originalRightStick", rightStick);
     }
@@ -165,8 +165,8 @@ bool PrepareQuestPanel(RE::GFxValue& node, RE::GFxMovie* movie, double factor)
             RE::GFxValue clip, nullValue; nullValue.SetNull();
             for (auto key : {"ObjectivesHeader", "ObjectiveList", "questTitleEndpieces"})
                 if (Child(node, key, clip)) { clip.Invoke("setMask", nullptr, &nullValue, 1); Put(clip, "_y", N(state, (std::string("y_") + key).c_str())); }
-            for (auto key : {"__readableQuestContent", "__readableQuestTrack", "__readableQuestThumb",
-                "__readableQuestTextMask", "__readableQuestHeaderMask", "__readableQuestListMask", "__readableQuestDecorationMask"})
+            for (auto key : {"__bigTextQuestContent", "__bigTextQuestTrack", "__bigTextQuestThumb",
+                "__bigTextQuestTextMask", "__bigTextQuestHeaderMask", "__bigTextQuestListMask", "__bigTextQuestDecorationMask"})
                 if (Child(node, key, clip)) clip.SetMember("_visible", RE::GFxValue(false));
             title.SetMember("_visible", RE::GFxValue(true)); description.SetMember("_visible", RE::GFxValue(true));
             movie->Invoke("_global.Mouse.removeListener", nullptr, &node, 1);
@@ -230,17 +230,17 @@ void FinishQuestPanel(RE::GFxValue& node, RE::GFxMovie* movie, double factor)
 {
     RE::GFxValue state, title, description, list, header, content, titleCopy, descriptionCopy;
     if (factor == 1) {
-        if (node.GetMember("__readableQuestState", &state) && state.IsObject() && N(state, "restorePending") != 0) {
+        if (node.GetMember("__bigTextQuestState", &state) && state.IsObject() && N(state, "restorePending") != 0) {
             node.Invoke("SetDescriptionText");
             if (Child(node, "ObjectiveList", list)) list.Invoke("InvalidateData");
             Put(state, "restorePending", 0);
         }
         return;
     }
-    if (!node.GetMember("__readableQuestState", &state) || !state.IsObject() ||
+    if (!node.GetMember("__bigTextQuestState", &state) || !state.IsObject() ||
         !Child(node, "QuestTitleText", title) || !Child(node, "DescriptionText", description) ||
         !Child(node, "ObjectiveList", list) || !Child(node, "ObjectivesHeader", header) ||
-        !Clip(node, "__readableQuestContent", content)) return;
+        !Clip(node, "__bigTextQuestContent", content)) return;
     if (!CopyText(content, "title", title, N(title, "_y"), titleCopy)) return;
     const double descY = (std::max)(N(description, "_y"), N(titleCopy, "_y") + N(titleCopy, "_height") + 12);
     if (!CopyText(content, "description", description, descY, descriptionCopy)) return;
@@ -265,7 +265,7 @@ void FinishQuestPanel(RE::GFxValue& node, RE::GFxMovie* movie, double factor)
     if (Child(node, "questTitleEndpieces", decoration)) {
         RE::GFxValue saved;
         if (!state.GetMember("y_questTitleEndpieces", &saved)) Put(state, "y_questTitleEndpieces", N(decoration, "_y"));
-        if (!Mask(node, decoration, "__readableQuestDecorationMask", state)) return;
+        if (!Mask(node, decoration, "__bigTextQuestDecorationMask", state)) return;
     }
     Put(state, "contentHeight", listY + height + 12 - N(state, "top"));
     const double selected = N(list, "iSelectedIndex", -1);
@@ -279,11 +279,11 @@ void FinishQuestPanel(RE::GFxValue& node, RE::GFxMovie* movie, double factor)
         }
     }
     Put(state, "selected", selected);
-    if (!Mask(node, content, "__readableQuestTextMask", state) || !Mask(node, header, "__readableQuestHeaderMask", state) ||
-        !Mask(node, list, "__readableQuestListMask", state)) return;
+    if (!Mask(node, content, "__bigTextQuestTextMask", state) || !Mask(node, header, "__bigTextQuestHeaderMask", state) ||
+        !Mask(node, list, "__bigTextQuestListMask", state)) return;
     if (N(state, "active") == 0) {
-        Handler(node, movie, "__readableWheel", 0); Handler(node, movie, "onKeyDown", 4);
-        movie->SetVariable("_root.__readableQuestOwner", node);
+        Handler(node, movie, "__bigTextWheel", 0); Handler(node, movie, "onKeyDown", 4);
+        movie->SetVariable("_root.__bigTextQuestOwner", node);
         Handler(node, movie, "onRightStickInput", 6);
         if (Child(list, "scrollbar", scrollbar)) {
             // Native list refreshes must not replace the full-pane pixel range
@@ -294,7 +294,7 @@ void FinishQuestPanel(RE::GFxValue& node, RE::GFxMovie* movie, double factor)
             nullValue.SetNull();
             list.SetMember("ListScrollbar", nullValue);
             movie->Invoke("_global.Mouse.removeListener", nullptr, &scrollbar, 1);
-            state.SetMember("__readableOwner", node);
+            state.SetMember("__bigTextOwner", node);
             Handler(state, movie, "onScroll", 5);
             const RE::GFxValue oldListener[]{RE::GFxValue("scroll"), list, RE::GFxValue("onScroll")};
             const RE::GFxValue listener[]{RE::GFxValue("scroll"), state, RE::GFxValue("onScroll")};

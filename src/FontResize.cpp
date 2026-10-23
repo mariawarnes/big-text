@@ -2,7 +2,7 @@
 #include "FontRuns.h"
 #include "TextLayout.h"
 
-namespace readable {
+namespace bigtext {
 namespace {
 std::optional<double> ReadSize(RE::GFxValue& field, std::uint32_t begin, std::uint32_t end)
 {
@@ -42,7 +42,7 @@ bool SaveRuns(RE::GFxValue& state, RE::GFxMovie* movie, const std::vector<FontRu
 }
 }
 
-bool ResizeTextFonts(RE::GFxValue& field, RE::GFxValue& state, RE::GFxMovie* movie, double factor)
+bool ResizeTextFonts(RE::GFxValue& field, RE::GFxValue& state, RE::GFxMovie* movie, double factor, bool resizeBounds)
 {
     RE::GFxValue length, html, lastHtml, lastFactor, plain, lastPlain;
     if (!field.GetMember("length", &length) || !length.IsNumber() || length.GetNumber() <= 0 || length.GetNumber() > 100000 ||
@@ -62,7 +62,7 @@ bool ResizeTextFonts(RE::GFxValue& field, RE::GFxValue& state, RE::GFxMovie* mov
     auto& runs = *prepared;
     // Persist originals BEFORE any mutation, including writes whose readback fails.
     if (!SaveRuns(state, movie, runs) || !state.SetMember("lastPlain", plain)) return false;
-    ResizeBoundedText(field, state, factor);
+    if (resizeBounds) ResizeBoundedText(field, state, factor);
     bool result = ApplyFontRuns(runs, factor, [&](auto begin, auto end, double size) -> std::optional<double> {
         RE::GFxValue format, ignored;
         movie->CreateObject(&format, "TextFormat");

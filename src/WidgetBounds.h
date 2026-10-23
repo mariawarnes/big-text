@@ -2,7 +2,7 @@
 #include <cmath>
 #include <optional>
 
-namespace readable {
+namespace bigtext {
 struct WidgetBounds {
     double left, top, right, bottom;
 };

@@ -2,7 +2,7 @@
 #include <RE/Skyrim.h>
 #include <vector>
 
-namespace readable {
+namespace bigtext {
 // Dedicated message-box route. The caller must return afterwards, even when a
 // replacement SWF does not expose a supported panel; never enumerate its members.
 bool ResizeMessageBox(RE::GFxMovie* movie, double factor);

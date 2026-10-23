@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace readable {
+namespace bigtext {
 // Keep a card centred on its native 3D preview, and stop its frame at the
 // inventory divider / screen margin. Inputs are all in the card parent's space.
 inline double FitCenteredPanel(double requested, double left, double right, double limitLeft, double limitRight)

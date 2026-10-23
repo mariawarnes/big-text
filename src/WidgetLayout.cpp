@@ -8,7 +8,7 @@
 #include "ItemCardContainer.h"
 #include <optional>
 
-namespace readable {
+namespace bigtext {
 namespace {
 std::optional<double> Number(RE::GFxValue& value, const char* key)
 {
@@ -29,19 +29,19 @@ void Mark(RE::GFxValue value, std::vector<RE::GFxValue>& visited, unsigned depth
     std::vector<RE::GFxValue> children;
     value.VisitMembers([&](const char* key, const RE::GFxValue& child) {
         const std::string_view name(key ? key : "");
-        if (child.IsDisplayObject() && !name.starts_with("__readable") && name != "_parent" && name != "_root" && name != "_level0") children.push_back(child);
+        if (child.IsDisplayObject() && !name.starts_with("__bigText") && name != "_parent" && name != "_root" && name != "_level0") children.push_back(child);
     });
     for (auto& child : children) Mark(child, visited, depth + 1);
 }
 bool Geometry(RE::GFxValue& value, RE::GFxMovie* movie, RE::GFxValue& state)
 {
-    if (value.GetMember("__readableWidget", &state) && state.IsObject()) return true;
+    if (value.GetMember("__bigTextWidget", &state) && state.IsObject()) return true;
     movie->CreateObject(&state);
     for (auto key : {"_x", "_y", "_xscale", "_yscale", "_width", "_height"}) {
         auto n = Number(value, key);
         if (!n || !state.SetMember(key, RE::GFxValue(*n))) return false;
     }
-    return value.SetMember("__readableWidget", state);
+    return value.SetMember("__bigTextWidget", state);
 }
 void Transform(RE::GFxValue& value, RE::GFxValue& state, double factor, double ax, double ay)
 {
@@ -82,7 +82,7 @@ void JournalTabs(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::ve
         // Own the native radio button, including timeline-created selection
         // arrows and the hit region, before any textField alias is resized.
         if (!Display(tab, "textField", field) || !Geometry(tab, movie, state)) continue;
-        if (field.GetMember("__readableSkyrimFontState", &fonts) && fonts.IsObject()) ResizeTextFonts(field, fonts, movie, 1);
+        if (field.GetMember("__bigTextFontState", &fonts) && fonts.IsObject()) ResizeTextFonts(field, fonts, movie, 1);
         if (!Number(state, "tabCentreX")) {
             const auto x = Number(field, "_x"), y = Number(field, "_y"), w = Number(field, "_width");
             RE::GFxValue metrics;
@@ -146,7 +146,7 @@ void InventoryCard(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::
     }
     Mark(holder, visited);
     RE::GFxValue fadedIn;
-    if ((!holder.GetMember("__readableWidget", &state) || !state.IsObject()) &&
+    if ((!holder.GetMember("__bigTextWidget", &state) || !state.IsObject()) &&
         card.GetMember("bFadedIn", &fadedIn) && fadedIn.IsBool() && !fadedIn.GetBool()) return;
     // Wait until the first shown item, after native PositionElements has placed
     // the holder. Do not cache its temporary position from menu construction.
@@ -226,7 +226,7 @@ void Confirmation(RE::GFxValue& parent, RE::GFxValue panel, RE::GFxMovie* movie,
     if (std::find(visited.begin(), visited.end(), panel) != visited.end()) return;
     RE::GFxValue text, field, fonts;
     if (Display(panel, "ConfirmText", text) && Display(text, "textField", field) &&
-        field.GetMember("__readableSkyrimFontState", &fonts) && fonts.IsObject()) ResizeTextFonts(field, fonts, movie, 1);
+        field.GetMember("__bigTextFontState", &fonts) && fonts.IsObject()) ResizeTextFonts(field, fonts, movie, 1);
     if (ReflowJournalConfirmation(parent, panel, movie, factor)) { Mark(panel, visited); return; }
     RE::GFxValue state, bounds, parentBounds;
     if (!Geometry(panel, movie, state)) return;

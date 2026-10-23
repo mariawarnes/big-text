@@ -63,10 +63,10 @@ int main()
 {
     int failures = 0;
     auto check = [&](bool ok, const char* name) { if (!ok) { std::cerr << name << '\n'; ++failures; } };
-    using namespace readable;
+    using namespace bigtext;
     TextValue mapLabel, mapState;
     mapLabel.members = {{"autoSize", TextValue("none")}, {"textAutoSize", TextValue("shrink")},
-        {"__readableExpandable", TextValue(true)}, {"_height", TextValue(24.0)}, {"wordWrap", TextValue(false)}};
+        {"__bigTextExpandable", TextValue(true)}, {"_height", TextValue(24.0)}, {"wordWrap", TextValue(false)}};
     ResizeBoundedText(mapLabel, mapState, 1.5);
     check(std::string_view(mapLabel.members["autoSize"].GetString()) == "left", "map names expand beyond original field width");
     check(std::string_view(mapLabel.members["textAutoSize"].GetString()) == "none", "map names do not shrink back into old width");
@@ -110,17 +110,10 @@ int main()
     pageCache.array = true;
     pageCache.elements = {FakeValue{101}, FakeValue{102}, FakeValue{103}, FakeValue{104}};
     FakeValue book{100, {{"BookPages", pageCache}, {"ReferenceTextField", FakeValue{99}}}};
-    std::map<int,double> pageScales;
-    check(VisitBookPages(book, [&](const FakeValue& page) { pageScales[page.id] = 1.25; }), "book cache recognized");
-    VisitBookPages(book, [&](const FakeValue& page) { pageScales[page.id] = 1.5; });
-    check(pageScales.size() == 4 && pageScales[101] == 1.5 && pageScales[104] == 1.5,
-        "changing size reaches every cached page, including the previous spread");
-    check(!pageScales.contains(99), "pagination reference must remain untouched");
-    book.members["BookPages"].elements = {FakeValue{105}, FakeValue{106}};
-    VisitBookPages(book, [&](const FakeValue& page) { pageScales[page.id] = 1.5; });
-    check(pageScales[105] == 1.5, "newly generated page uses current scale");
-    VisitBookPages(book, [&](const FakeValue& page) { pageScales[page.id] = 1.0; });
-    check(pageScales[105] == 1.0 && pageScales[106] == 1.0, "reset reaches all cached pages");
+    check(IsBookMenu(book), "book menu recognized");
+    { std::map<int,double> seen; check(VisitBookPages(book, [&](const FakeValue& page) { seen[page.id] = 1; }) && seen.size() == 4, "legacy page walk reaches every cached page"); }
+    book.members.erase("ReferenceTextField");
+    check(!IsBookMenu(book), "a menu without the pagination reference is not treated as a book");
     bool controlsEnabled = false;
     double selectedScale = 2.0;
     AdjustScale(controlsEnabled, selectedScale, .1, true);

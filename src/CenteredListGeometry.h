@@ -4,7 +4,7 @@
 #include <cmath>
 #include <optional>
 
-namespace readable {
+namespace bigtext {
 // AS2 TextField has no getBounds/localToGlobal methods. Its rectangle is in
 // the containing row's coordinates; only MovieClip performs the conversion.
 template<class Value, class Movie>

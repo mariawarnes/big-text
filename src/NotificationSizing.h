@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace readable {
+namespace bigtext {
 // AnimatedLetter computes Start = -sum(letter advances) / 2 - EndPosition
 // before creating any duplicate clips. This is the complete line width even
 // while only the first character is visible; animated bounds are not an input.

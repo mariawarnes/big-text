@@ -2,7 +2,7 @@
 #include "Scale.h"
 #include <string_view>
 
-namespace readable {
+namespace bigtext {
 // Keep horizontal anchors, but give larger glyphs vertical space. Fitting into
 // the original HEIGHT cancels font magnification even for short labels (0.2.2).
 // Wrapped text needs extra lines as well as taller lines.
@@ -27,7 +27,7 @@ void ResizeBoundedText(Value& field, Value& state, double factor)
     constexpr const char* properties[]{"autoSize", "verticalAutoSize", "textAutoSize"};
     constexpr const char* applied[]{"none", "none", "shrink"};
     Value preserve;
-    const bool expandable = field.GetMember("__readableExpandable", &preserve) && preserve.IsBool() && preserve.GetBool();
+    const bool expandable = field.GetMember("__bigTextExpandable", &preserve) && preserve.IsBool() && preserve.GetBool();
     for (unsigned i = 0; i < 3; ++i) {
         if (!field.GetMember(properties[i], &current) || !current.IsString()) continue;
         const auto key = std::string("original_") + properties[i];
@@ -47,7 +47,7 @@ void ResizeBoundedText(Value& field, Value& state, double factor)
         const bool wrapped = field.GetMember("wordWrap", &wrap) && wrap.IsBool() && wrap.GetBool();
         double expanded = ExpandedTextHeight(baseHeight, factor, wrapped);
         Value limit;
-        if (factor > 1 && field.GetMember("__readableHeightLimit", &limit) && limit.IsNumber())
+        if (factor > 1 && field.GetMember("__bigTextHeightLimit", &limit) && limit.IsNumber())
             expanded = (std::min)(expanded, (std::max)(baseHeight, limit.GetNumber()));
         if (field.SetMember("_height", Value(expanded)) && field.GetMember("_height", &height) && height.IsNumber())
             state.SetMember("lastHeight", height); // Scaleform also quantizes geometry.

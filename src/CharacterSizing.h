@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace readable {
+namespace bigtext {
 // A category strip grows about its native centre, which may be offset by the
 // game's safe-zone setting. Both edges must stay inside the visible stage.
 inline double FitCharacterStrip(double requested, double centre, double halfWidth,

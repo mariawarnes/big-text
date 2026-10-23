@@ -4,7 +4,7 @@
 #include <optional>
 #include <vector>
 
-namespace readable {
+namespace bigtext {
 struct FontRun {
     std::uint32_t begin, end;
     double base, last;

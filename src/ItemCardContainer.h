@@ -1,6 +1,6 @@
 #pragma once
 
-namespace readable {
+namespace bigtext {
 // Native FadeInCard/FadeOutCard animate this card from its parent timeline.
 // Resize the stable fade holder, never the animated card instance itself.
 template<class Value>

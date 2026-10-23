@@ -4,7 +4,7 @@
 
 namespace RE { class GFxValue; class GFxMovie; }
 
-namespace readable {
+namespace bigtext {
 namespace button_detail {
 template<class Value>
 std::optional<double> Number(Value& value, const char* key)
@@ -22,7 +22,7 @@ bool RememberNativeY(Value& button, Value& art, Value& state)
     if (!y) return false;
     double nativeY = *y;
     Value widget;
-    if (button.GetMember("__readableWidget", &widget) && widget.IsObject()) {
+    if (button.GetMember("__bigTextWidget", &widget) && widget.IsObject()) {
         const auto current = Number(button, "_yscale"), authored = Number(widget, "_yscale");
         if (!current || !authored || std::abs(*current) < .01 || std::abs(*authored) < .01) return false;
         const double applied = std::abs(*current / *authored);

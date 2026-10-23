@@ -99,12 +99,12 @@ At 200%, press F8 then F7: expect 110%, not 210%. Repeat with F8 then F6: stay a
 
 - Start a fresh Skyrim process. Open fast travel and click No repeatedly; the box should be at native size and the map should remain open without a CTD. Then verify Yes completes travel from a saved game. Also check keyboard/controller confirmation and other message boxes.
 - Hover several locations immediately after opening the map and after panning. Names must remain visible through fade/reveal animations. Verify the complete text at 125/150/200%, then reset with F8.
-- If either confirmation still crashes, preserve the new crash report and ReadableSkyrim.log. The native-dialog mitigation does not establish the original crash cause.
+- If either confirmation still crashes, preserve the new crash report and BigText.log. The native-dialog mitigation does not establish the original crash cause.
 
 ## 0.2.15 diagnostic run
 
 - Start Skyrim with no external debugger. Confirm the log says Diagnostic access-violation capture installed=true and version 0.2.15.
-- Reproduce the fast-travel choice crash once. Inspect new ReadableSkyrim-access-PID-N.dmp files in the SKSE log directory, retaining all captures because an earlier handled exception is not necessarily the fatal one.
+- Reproduce the fast-travel choice crash once. Inspect new BigText-access-PID-N.dmp files in the SKSE log directory, retaining all captures because an earlier handled exception is not necessarily the fatal one.
 - Automated diagnostic_exception_capture verifies that exception metadata is preserved and normal exception handling continues. This does not establish the Skyrim crash cause or fix it.
 # 0.2.19 focused checks
 
@@ -160,3 +160,10 @@ At 200%, press F8 then F7: expect 110%, not 210%. Repeat with F8 then F6: stay a
 - Inspect a food item with an effect description, then return to categories without closing inventory. The card must fade out with the item list and 3D preview. Enter another category and inspect an item; the correct card must reappear. Repeat at 100%, 125%, 175% and 250%.
 - Toggle F8 while an item is selected, return to categories, reopen a list and close inventory. Check weapons, apparel, magic, barter and container views, including SkyUI where installed. The card must keep its alignment and never linger.
 - Test quantity and confirmation controls on the item card, cancelling destructive actions. Container selection checks do not render native fades or exercise game input.
+
+## Book repagination checks (pending in game)
+
+- Open a long book (for example *The Lusty Argonian Maid* or a skill book) at 100%, 150% and 250%. Larger text must flow onto additional pages; no text may be cut off at the bottom of a page, and the last page must end with the book's final line.
+- Press F6/F7 and F8 while a book is open on a later spread. The book should repaginate and stay near the same place in the text, with the current spread visible and page turns working in both directions. Check that the page count changes and the book does not close.
+- Open notes and letters (single page) and books with `[pagebreak]` sections, and books with headings and mixed font sizes. Close and reopen a book after changing size.
+- Limits: very long books (over 100,000 characters) keep their native pagination and size. Any one-frame flash of native-size pages when opening is a known possibility; record it if seen.

@@ -15,7 +15,7 @@ struct Value {
 };
 int main()
 {
-    using namespace readable;
+    using namespace bigtext;
     int failures = 0;
     auto check = [&](bool ok, const char* name) { if (!ok) { ++failures; std::cerr << name << '\n'; } };
     check(MovieArea("Interface/Book.swf") == TextArea::Books, "book area");
@@ -24,6 +24,7 @@ int main()
     check(MovieArea("Interface/MessageBox.swf") == TextArea::MessageBoxes, "confirmation area");
     check(MovieArea("Interface/StatsMenu.swf") == TextArea::Skills, "skills area");
     check(MovieArea("Interface/Quest_Journal.swf") == TextArea::Journal, "journal compatibility");
+    check(MovieArea("Interface/Console.swf") == TextArea::Console, "console dedicated area");
     check(MovieArea("Interface/Map.swf") == TextArea::Map, "map dedicated path");
     check(AreaScale(true, 1.25, 1.2, 0) == 1.5, "legacy multiplier inheritance");
     check(AreaScale(true, 1.25, 0, 175) == 1.75, "absolute override beats legacy disabled area");

@@ -2,7 +2,7 @@
 #include <RE/Skyrim.h>
 #include <vector>
 
-namespace readable {
+namespace bigtext {
 // Owns vanilla centred vertical lists, including their native row art and hit
 // regions. Does not edit selection, scroll positions, or native callbacks.
 // Claims recognizable lists while their renderers initialize. Native lists with

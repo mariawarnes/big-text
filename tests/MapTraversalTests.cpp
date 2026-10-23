@@ -63,7 +63,7 @@ int main() {
     std::vector<int> fields;
     int footers = 0;
     auto run = [&] {
-        readable::VisitMapText<Value>(movie, [&](Value& v) { fields.push_back(v.node->id); },
+        bigtext::VisitMapText<Value>(movie, [&](Value& v) { fields.push_back(v.node->id); },
             [&](Value& v) { if (v.node->id == 5) ++footers; });
     };
     run();

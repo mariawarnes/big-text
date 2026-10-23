@@ -1,6 +1,6 @@
 #pragma once
 #include <algorithm>
-namespace readable {
+namespace bigtext {
 inline double QuestWheelDelta(unsigned button)
 {
     return button == 8 ? 1.0 : button == 9 ? -1.0 : 0.0;

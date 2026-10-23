@@ -2,7 +2,7 @@
 #include <array>
 #include <cstdint>
 
-namespace readable {
+namespace bigtext {
 inline bool SupportedRuntime(std::array<std::uint16_t, 4> v)
 {
     // Keep unknown future layouts out; 1.7 needs the updated library and v5 IDs.

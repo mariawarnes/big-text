@@ -2,7 +2,7 @@
 #include <array>
 #include <vector>
 
-namespace readable {
+namespace bigtext {
 // These are the subtitle members used by Skyrim's HUDMenu and DialogueMenu.
 // Probe directly: an ActionScript property need not be enumerable.
 // Value is GFxValue in-game, with a small fake used by engine-free tests.

@@ -4,7 +4,7 @@
 #include <optional>
 #include <string_view>
 
-namespace readable {
+namespace bigtext {
 namespace journal_detail {
 template<class Value> std::optional<double> Number(Value& object, const char* key) {
     Value v;
@@ -47,8 +47,8 @@ bool ReflowJournalConfirmation(Value& parent, Value& panel, Movie* movie, double
         !panel.GetMember("ConfirmText", &text) || !text.IsDisplayObject() ||
         !text.GetMember("textField", &field) || !field.IsDisplayObject() ||
         !panel.GetMember("ButtonRect", &row) || !row.IsDisplayObject() || !std::isfinite(factor) || factor < 1) return false;
-    if (!panel.GetMember("__readableJournalConfirmation", &state) || !state.IsObject()) {
-        movie->CreateObject(&state); if (!panel.SetMember("__readableJournalConfirmation", state)) return false;
+    if (!panel.GetMember("__bigTextJournalConfirmation", &state) || !state.IsObject()) {
+        movie->CreateObject(&state); if (!panel.SetMember("__bigTextJournalConfirmation", state)) return false;
     }
     if (!journal_detail::Remember(panel, state, "panel", movie, ps) ||
         !journal_detail::Remember(text, state, "text", movie, ts) ||

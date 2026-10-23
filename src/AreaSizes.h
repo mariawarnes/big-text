@@ -3,14 +3,14 @@
 #include <array>
 #include <cctype>
 
-namespace readable {
+namespace bigtext {
 enum class TextArea : unsigned {
     HUD, Dialogue, Inventory, Magic, Barter, Container, Journal, Books, Other,
-    Map, Skills, MainMenu, MessageBoxes, Subtitles, SkyUI, Count
+    Map, Skills, MainMenu, MessageBoxes, Subtitles, SkyUI, Console, Count
 };
 constexpr unsigned AreaIndex(TextArea area) { return static_cast<unsigned>(area); }
 inline constexpr std::array AreaNames{"HUD", "Dialogue", "Inventory", "Magic", "Barter", "Container", "Journal", "Books", "Other",
-    "Map", "Skills", "MainMenu", "MessageBoxes", "Subtitles", "SkyUI"};
+    "Map", "Skills", "MainMenu", "MessageBoxes", "Subtitles", "SkyUI", "Console"};
 using AreaSizes = std::array<double, AreaIndex(TextArea::Count)>;
 
 inline TextArea MovieArea(std::string url)
@@ -29,6 +29,7 @@ inline TextArea MovieArea(std::string url)
     if (name == "map.swf" || name == "mapmenu.swf") return TextArea::Map;
     if (name == "statsmenu.swf") return TextArea::Skills;
     if (name == "startmenu.swf" || name == "mainmenu.swf") return TextArea::MainMenu;
+    if (name == "console.swf" || name == "consolenativeui.swf") return TextArea::Console;
     if (name == "messagebox.swf" || name == "messageboxmenu.swf") return TextArea::MessageBoxes;
     return TextArea::Other;
 }
