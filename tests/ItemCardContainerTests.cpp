@@ -1,6 +1,8 @@
 #include <RE/Skyrim.h>
 #include "ItemCardContainer.h"
+#include <algorithm>
 #include <iostream>
+#include <vector>
 
 int main()
 {
@@ -22,6 +24,18 @@ int main()
         }
     }
     if (RE::TestNumber(card, "_xscale") != 100 || wrapper.node->transformWrites != 4) return 1;
+    // Selling part of a stack leaves the card's "Quantity" frame while script
+    // members still name removed clips. Claiming must never enumerate them:
+    // this test double has no VisitMembers, so any enumeration fails to build.
+    auto removedSlider = V::Make(V::Kind::Clip);
+    card.SetMember("QuantitySlider_mc", removedSlider);
+    card.SetMember("PrevFocus", removedSlider);
+    std::vector<V> visited;
+    for (int pass = 0; pass < 3; ++pass) bigtext::ClaimItemCard(card, target, visited);
+    if (visited.size() != 2 || !(visited[0] == wrapper) || !(visited[1] == card)) {
+        std::cerr << "Item card was not claimed exactly once as an opaque unit\n"; return 1;
+    }
+    if (std::find(visited.begin(), visited.end(), removedSlider) != visited.end()) return 1;
     auto unsupported = V::Make(V::Kind::Clip);
     if (bigtext::ItemCardContainer(unsupported, target, parent)) return 1;
     return 0;

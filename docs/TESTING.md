@@ -167,3 +167,9 @@ At 200%, press F8 then F7: expect 110%, not 210%. Repeat with F8 then F6: stay a
 - Press F6/F7 and F8 while a book is open on a later spread. The book should repaginate and stay near the same place in the text, with the current spread visible and page turns working in both directions. Check that the page count changes and the book does not close.
 - Open notes and letters (single page) and books with `[pagebreak]` sections, and books with headings and mixed font sizes. Close and reopen a book after changing size.
 - Limits: very long books (over 100,000 characters) keep their native pagination and size. Any one-frame flash of native-size pages when opening is a known possibility; record it if seen.
+
+## Quantity slider crash checks (pending in game)
+
+- Reported on 1.0.0 (AE, GOG): selling any stack larger than five, which opens the item card's quantity slider, crashed at every trader. The item card and its fade holder are now claimed as one unit without enumerating their members, because the card keeps script references (`QuantitySlider_mc`, `SliderValueText`, `ButtonRect_mc`, `PrevFocus`) that can name removed clips once it leaves its "Quantity" frame. This matches the 0.2.15 fast-travel crash signature, but no crash log for this report has been examined yet.
+- With and without SkyUI, at 100%, 125% and 250%: sell part of a stack and a whole stack, buy a stack, cancel the slider, and drop or store a stack in inventory and container views. Repeat several times in one barter session and toggle F8 while the slider is open.
+- The item card should still scale with its holder as before; its text was never resized separately.

@@ -104,14 +104,16 @@ void JournalTabs(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::ve
 // MovieClip origins need not be at their visible top-left. Item cards in
 // particular use centered artwork, so x + width is not their right edge.
 void BoundsUnit(RE::GFxValue value, RE::GFxMovie* movie, double factor, double horizontal, double vertical,
-    std::vector<RE::GFxValue>& visited, double maximumWidth = 0)
+    std::vector<RE::GFxValue>& visited, double maximumWidth = 0, const RE::GFxValue* itemCard = nullptr)
 {
     if (std::find(visited.begin(), visited.end(), value) != visited.end()) return;
     RE::GFxValue state;
     if (!Geometry(value, movie, state)) return;
     // Claim the complete group even while it is on an empty initialization
     // frame, otherwise the text pass can scale its children before we capture.
-    Mark(value, visited);
+    // An item card holder is claimed without enumerating its members.
+    if (itemCard) ClaimItemCard(*itemCard, value, visited);
+    else Mark(value, visited);
     const auto bounds = RememberWidgetBounds(value, state, [&] { Transform(value, state, 1, 0, 0); });
     if (!bounds) return;
     const double width = (bounds->right - bounds->left) * std::abs(*Number(state, "_xscale")) / 100;
@@ -140,11 +142,10 @@ void InventoryCard(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::
     // Claim the children now, but leave that initial native positioning alone.
     RE::GFxValue positioned;
     if (skyUI && node.GetMember("_bItemCardPositioned", &positioned) && positioned.IsBool() && !positioned.GetBool()) {
-        Mark(card, visited);
-        Mark(holder, visited);
+        ClaimItemCard(card, holder, visited);
         return;
     }
-    Mark(holder, visited);
+    ClaimItemCard(card, holder, visited);
     RE::GFxValue fadedIn;
     if ((!holder.GetMember("__bigTextWidget", &state) || !state.IsObject()) &&
         card.GetMember("bFadedIn", &fadedIn) && fadedIn.IsBool() && !fadedIn.GetBool()) return;
@@ -361,7 +362,7 @@ void ResizeWidgets(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::
         // The 3D preview stays on the card's authored centre. Anchoring the
         // right edge moves the enlarged title left by half the added width.
         if (Display(node, key, child) && child.HasMember("GetItemName") && ItemCardContainer(child, holder, parent))
-            BoundsUnit(holder, movie, factor, .5, 1, visited);
+            BoundsUnit(holder, movie, factor, .5, 1, visited, 0, &child);
     }
     for (auto key : {"PlayerInfoCard_mc", "playerInfoCard"}) {
         RE::GFxValue child;
