@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 
 namespace bigtext {
@@ -10,12 +11,28 @@ struct CenteredListBounds {
     double left, top, right, bottom;
 };
 
-// Only the vertical viewport stays fixed in the parent's native coordinates.
-// Horizontal bounds scale with the list, retaining room for enlarged names.
-inline CenteredListBounds CenteredListMask(CenteredListBounds authored, double anchorY, double factor)
+// The viewport stays fixed in the parent's native coordinates on both axes.
+// Earlier builds let the horizontal bounds grow with the list, which carried
+// long names and divider art across the neighbouring column (1.0.1 report).
+inline CenteredListBounds CenteredListMask(CenteredListBounds authored, double anchorX, double anchorY, double factor)
 {
-    return {authored.left, anchorY + (authored.top - anchorY) / factor,
-        authored.right, anchorY + (authored.bottom - anchorY) / factor};
+    return {anchorX + (authored.left - anchorX) / factor, anchorY + (authored.top - anchorY) / factor,
+        anchorX + (authored.right - anchorX) / factor, anchorY + (authored.bottom - anchorY) / factor};
+}
+
+struct ListSpan {
+    double left, right;
+};
+
+// A row label's native horizontal extent (list coordinates) narrowed to the part
+// of the column that stays visible once the list is enlarged. The label keeps
+// its native alignment inside the narrower box and its native "shrink" auto-size
+// reduces only names that would otherwise cross the column edge.
+inline ListSpan FitListLabel(ListSpan native, ListSpan visibleColumn)
+{
+    const ListSpan fitted{(std::max)(native.left, visibleColumn.left), (std::min)(native.right, visibleColumn.right)};
+    if (!(fitted.right - fitted.left > 1)) return native;
+    return fitted;
 }
 
 // The centre renderer stays beside its native indicator while the list's

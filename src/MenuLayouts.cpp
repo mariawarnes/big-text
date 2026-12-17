@@ -304,4 +304,66 @@ bool PrepareMainMenu(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std
     if (node.HasMember("PlayerInfoText") && node.HasMember("List_mc")) SaveInformation(node, movie, factor, visited);
     return false;
 }
+
+namespace {
+// Enlarge glyphs inside a box whose size the menu owns. textAutoSize "shrink"
+// would undo the enlargement in a fixed box, so it is disabled while enlarged
+// and restored at 100%.
+void ResizeInPlace(RE::GFxValue& field, RE::GFxMovie* movie, double factor)
+{
+    RE::GFxValue fonts, saved, autoSize;
+    if (!field.GetMember("__bigTextFontState", &fonts) || !fonts.IsObject()) {
+        if (factor == 1) return;
+        movie->CreateObject(&fonts);
+        if (!field.SetMember("__bigTextFontState", fonts)) return;
+    }
+    if (!fonts.GetMember("panelAutoSize", &saved) && field.GetMember("textAutoSize", &autoSize) && autoSize.IsString())
+        fonts.SetMember("panelAutoSize", autoSize);
+    if (factor == 1) {
+        if (fonts.GetMember("panelAutoSize", &saved) && saved.IsString()) field.SetMember("textAutoSize", saved);
+    } else {
+        field.SetMember("textAutoSize", RE::GFxValue("none"));
+    }
+    ResizeTextFonts(field, fonts, movie, factor, false);
+}
+}
+
+void PrepareScrollingPanels(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::vector<RE::GFxValue>& visited)
+{
+    // TutorialMenu (tutorialmenu.swf): HelpText is a scrolling text component
+    // with its own scrollbar, framed by a fixed border and the Exit button.
+    // Growing its height spilled the text past the frame (1.0.1 report).
+    RE::GFxValue help, field, title, buttons;
+    if (node.HasMember("ApplyButtonArt") && Display(node, "HelpText", help) &&
+        Display(node, "TitleText", title) && Display(node, "ButtonRect", buttons)) {
+        if (!Display(help, "textField", field)) field = help;
+        RE::GFxValue type;
+        if (field.GetMember("type", &type) && type.IsString() && std::string_view(type.GetString()) == "dynamic") {
+            Mark(help, visited); Mark(field, visited);
+            RE::GFxValue scroll, maxScroll;
+            const double before = field.GetMember("scroll", &scroll) && scroll.IsNumber() ? scroll.GetNumber() : 1;
+            ResizeInPlace(field, movie, factor);
+            // Keep the reader's position valid after line count changes.
+            if (field.GetMember("maxscroll", &maxScroll) && maxScroll.IsNumber() && before > maxScroll.GetNumber())
+                field.SetMember("scroll", maxScroll);
+        }
+    }
+    // Console (console.swf): PositionTextFields fixes CommandHistory between
+    // CurrentSelection and CommandEntry. A taller history overlapped the input
+    // line and its own bottom lines (1.0.1 report).
+    RE::GFxValue history, entry, selection;
+    if (Display(node, "CommandHistory", history) && Display(node, "CommandEntry", entry) &&
+        Display(node, "CurrentSelection", selection)) {
+        Mark(history, visited);
+        RE::GFxValue scroll, maxScroll;
+        const bool atBottom = !history.GetMember("scroll", &scroll) || !scroll.IsNumber() ||
+            !history.GetMember("maxscroll", &maxScroll) || !maxScroll.IsNumber() ||
+            scroll.GetNumber() >= maxScroll.GetNumber();
+        ResizeInPlace(history, movie, factor);
+        // Native AddHistory pins the newest line; keep that after enlargement,
+        // but leave a Page Up position alone.
+        if (atBottom && history.GetMember("maxscroll", &maxScroll) && maxScroll.IsNumber())
+            history.SetMember("scroll", maxScroll);
+    }
+}
 }

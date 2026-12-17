@@ -50,6 +50,18 @@ int main() {
             "native row geometry stays unmodified while its parent enlarges");
         check(field.node->unsupportedTextMethods == 0, "adapter never calls MovieClip methods on TextField");
     }
+    run(list, 2);
+    check(near(RE::TestNumber(field, "_x"), 99) && near(RE::TestNumber(field, "_width"), 99),
+        "enlarged right-aligned label is narrowed to the visible column");
+    {
+        double l = 99, r = 99 + 99, y = 0, y2 = 0; RE::TestToGlobal(row, l, y); RE::TestToGlobal(row, r, y2);
+        check(l >= -.001 && r <= 200.001, "label stays inside the native 200px column at 200%");
+    }
+    Value label; field.GetMember("textAutoSize", &label);
+    check(label.IsString() && std::string(label.GetString()) == "shrink", "names that still overflow use native shrink-to-fit");
+    run(list, 1);
+    check(near(RE::TestNumber(field, "_x"), 2) && near(RE::TestNumber(field, "_width"), 196),
+        "100% restores the native label box");
     for (int tick = 0; tick < 1000; ++tick) run(list, 1.5);
     check(near(RE::TestNumber(list, "_yscale"), 150), "idle adapter refreshes do not compound enlargement");
     run(list, 1);

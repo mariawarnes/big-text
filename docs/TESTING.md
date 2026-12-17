@@ -21,6 +21,16 @@ These checks have **not** been run in this workspace. Record executable version,
 Release blockers: crashes, timer registration failures in core menus, compounding magnification, inability to restore baseline, unusable navigation at the default scale, or material frame-time regression. Document clipping per menu and distinguish supported ranges from experimental ones.
 
 
+## Overlap fixes after 1.0.1-test (pending in game)
+
+Reported on the 1.0.1 test build (main + quantity-slider fix), photos in the project thread.
+
+- Quest Journal tutorial popup (first journal open, `tutorialmenu.swf`): at 125%, 150% and 250% the help text must stay inside its frame and above the Exit button. Larger text should scroll with the popup's scrollbar or mouse wheel instead of growing the box. The title and Exit button keep their previous behaviour. F8 restores the native text.
+- Inventory, barter and container item lists (vanilla UI): long names such as "Grand Soul Gem (Grand) (2)" must stop at the column divider. Names that would cross it shrink just enough to fit; shorter names keep the full size. The category divider line must not reach past the column either. Check the selected row, rows above and below it, scrolling, mouse hover and clicks, and F8 restoring native widths.
+- Category list: categories keep their alignment and long ones (INGREDIENTS) stay inside the column. The rightward drift seen in the photos looked like camera angle; compare with a straight-on screenshot (F12/Print Screen) to confirm.
+- Console (`~`): run enough commands to fill the history at 150% and 250%. History lines must not overlap each other or the input line; the newest line stays visible after each command, and Page Up/Page Down still scroll. The input line itself is not enlarged (unchanged).
+- Not addressed: the quest title clipped on the right in the journal behind the popup may be the photo crop; recheck with a screenshot.
+
 ## 0.2.5 screenshot regressions (pending in-game verification)
 
 - Aim at Song of the Alchemists: compare F8 off/on at 125%, 150% and 250%. The E button, Read action, item name, weight and value must stay together within the original HUD layout. Repeat with short and long names.

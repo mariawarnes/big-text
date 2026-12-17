@@ -163,6 +163,7 @@ private:
         if (bigtext::PrepareNotification(node, movie, factor, visited)) return;
         if (bigtext::PrepareCharacterMenu(node, movie, factor, visited)) return;
         if (bigtext::PrepareMainMenu(node, movie, factor, visited)) return;
+        bigtext::PrepareScrollingPanels(node, movie, factor, visited);
         if (bigtext::ResizeCenteredList(node, movie, factor, visited)) return;
         bigtext::ResizeWidgets(node, movie, factor, visited);
         if (bigtext::ResizeSkyUIList(node, movie, skyUIFactor > 0 ? skyUIFactor : factor)) return;
