@@ -7,6 +7,7 @@
 #include "JournalTabConstraints.h"
 #include "ItemCardContainer.h"
 #include <optional>
+#include <string>
 
 namespace bigtext {
 namespace {
@@ -151,18 +152,26 @@ void InventoryCard(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::
     // Wait until the first shown item, after native PositionElements has placed
     // the holder. Do not cache its temporary position from menu construction.
     if (!Geometry(holder, movie, state)) return;
-    // The card's authored geometry remains untouched, including while hidden,
-    // so measuring it in its own space every tick cannot feed back our scale.
-    // A per-frame cache kept a mid-update measurement while the list was held
-    // scrolling, leaving the card small until the item type changed (1.0.1-test2).
+    // The card's authored geometry remains untouched, including while hidden.
+    // Its bounds are measured in its own space every tick, but only a
+    // measurement that holds still for several ticks replaces the one in use:
+    // - a per-frame cache could keep a mid-update measurement while the list
+    //   was held scrolling, leaving the card small (1.0.1-test2);
+    // - using every tick's measurement made the card drift and pulse with the
+    //   card's own animation (1.0.1-test3).
     RE::GFxValue measured;
     if (!card.Invoke("getBounds", &measured, &card, 1) || !measured.IsObject()) return;
-    const auto boundsLeft = Number(measured, "xMin"), boundsTop = Number(measured, "yMin");
-    const auto boundsRight = Number(measured, "xMax"), boundsBottom = Number(measured, "yMax");
-    if (!boundsLeft || !boundsTop || !boundsRight || !boundsBottom ||
-        *boundsRight - *boundsLeft <= .01 || *boundsBottom - *boundsTop <= .01) return;
-    const WidgetBounds measuredBounds{*boundsLeft, *boundsTop, *boundsRight, *boundsBottom};
-    const auto* bounds = &measuredBounds;
+    const auto mLeft = Number(measured, "xMin"), mTop = Number(measured, "yMin");
+    const auto mRight = Number(measured, "xMax"), mBottom = Number(measured, "yMax");
+    if (!mLeft || !mTop || !mRight || !mBottom || *mRight - *mLeft <= .01 || *mBottom - *mTop <= .01) return;
+    const WidgetBounds sample{*mLeft, *mTop, *mRight, *mBottom};
+    // What the card shows: its timeline frame (item type) and the item name.
+    std::string key = std::to_string(Number(card, "_currentframe").value_or(0));
+    RE::GFxValue nameClip, nameField, nameText;
+    if (Display(card, "ItemText", nameClip) && Display(nameClip, "ItemTextField", nameField) &&
+        nameField.GetMember("text", &nameText) && nameText.IsString()) key += nameText.GetString();
+    const auto adopted = AdoptStableBounds(state, sample, key);
+    const auto* bounds = &adopted;
     const double sx = *Number(state, "_xscale") / 100;
     const double sy = *Number(state, "_yscale") / 100;
     if (sx <= 0 || sy <= 0) return;

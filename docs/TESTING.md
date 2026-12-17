@@ -41,6 +41,11 @@ Checked against Skyrim SE's own `tutorialmenu.swf` and `startmenu.swf` (from `Sk
 - Journal: the log now reports `Quest_Journal.swf` and the `Journal=` size from `[TextSizes]` applies (before, the URL-encoded `Quest%5FJournal.swf` fell back to `Other`).
 - Item list: names that would cross the column shrink, so their text is smaller than short names. That is intended. Other differences in size between rows come from the camera angle.
 
+### Third round after 1.0.1-test3
+
+- Item lists (inventory, barter, container, magic): the column background widens with the text, so long names such as "Common Soul Gem (Common) (2)" stay full size and the divider moves right. Right-aligned category lists still shrink names that would cross their column. The item card may come out a little smaller to stay clear of the wider list.
+- Item card: hold Up/Down, stop on an item and watch it for a few seconds. The card must not drift or pulse. After each change of item it settles once, within about 150 ms, and then stays put.
+
 ## 0.2.5 screenshot regressions (pending in-game verification)
 
 - Aim at Song of the Alchemists: compare F8 off/on at 125%, 150% and 250%. The E button, Read action, item name, weight and value must stay together within the original HUD layout. Repeat with short and long names.

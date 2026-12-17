@@ -104,6 +104,22 @@ int main() {
     initializing.SetMember("iMaxItemsShown", Value(3)); run(initializing, 2);
     check(near(RE::TestNumber(initializing, "_yscale"), 200), "completed initialization applies selected magnification");
 
+    // Left-aligned item list in a holder with a ListBackground: the column
+    // widens with the text and names keep their full size (no narrowing).
+    auto items = List(), itemHolder = Clip(), background = Clip();
+    background.SetMember("_xscale", Value(80));
+    itemHolder.SetMember("ListBackground", background); items.SetMember("_parent", itemHolder);
+    Value itemRow, itemField; items.GetMember("Entry1", &itemRow); itemRow.GetMember("textField", &itemField);
+    itemField.SetMember("align", Value("left"));
+    for (double factor : {1.5, 2.5}) {
+        run(items, factor);
+        check(near(RE::TestNumber(background, "_xscale"), 80 * factor), "item column background widens with the text");
+        check(near(RE::TestNumber(itemField, "_x"), 2) && near(RE::TestNumber(itemField, "_width"), 196),
+            "long names keep their full box instead of shrinking");
+    }
+    run(items, 1);
+    check(near(RE::TestNumber(background, "_xscale"), 80), "100% restores the native column width");
+
     auto skyUI = List(), layout = Value::Make(Value::Kind::Object);
     layout.SetMember("columnLayoutData", Value::Make(Value::Kind::Array)); skyUI.SetMember("layout", layout);
     check(!run(skyUI, 2) && near(RE::TestNumber(skyUI, "_yscale"), 100), "SkyUI table retains its own adapter");
