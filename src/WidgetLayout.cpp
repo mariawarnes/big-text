@@ -151,10 +151,18 @@ void InventoryCard(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::
     // Wait until the first shown item, after native PositionElements has placed
     // the holder. Do not cache its temporary position from menu construction.
     if (!Geometry(holder, movie, state)) return;
-    // The card's authored geometry remains untouched, including while hidden.
-    // Its frame still invalidates bounds when a different item type is shown.
-    const auto bounds = RememberWidgetBounds(card, state, [] {});
-    if (!bounds) return;
+    // The card's authored geometry remains untouched, including while hidden,
+    // so measuring it in its own space every tick cannot feed back our scale.
+    // A per-frame cache kept a mid-update measurement while the list was held
+    // scrolling, leaving the card small until the item type changed (1.0.1-test2).
+    RE::GFxValue measured;
+    if (!card.Invoke("getBounds", &measured, &card, 1) || !measured.IsObject()) return;
+    const auto boundsLeft = Number(measured, "xMin"), boundsTop = Number(measured, "yMin");
+    const auto boundsRight = Number(measured, "xMax"), boundsBottom = Number(measured, "yMax");
+    if (!boundsLeft || !boundsTop || !boundsRight || !boundsBottom ||
+        *boundsRight - *boundsLeft <= .01 || *boundsBottom - *boundsTop <= .01) return;
+    const WidgetBounds measuredBounds{*boundsLeft, *boundsTop, *boundsRight, *boundsBottom};
+    const auto* bounds = &measuredBounds;
     const double sx = *Number(state, "_xscale") / 100;
     const double sy = *Number(state, "_yscale") / 100;
     if (sx <= 0 || sy <= 0) return;

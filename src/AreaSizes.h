@@ -17,7 +17,9 @@ inline TextArea MovieArea(std::string url)
 {
     std::transform(url.begin(), url.end(), url.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     const auto slash = url.find_last_of("/\\");
-    const auto name = slash == std::string::npos ? url : url.substr(slash + 1);
+    auto name = slash == std::string::npos ? url : url.substr(slash + 1);
+    // Skyrim reports Quest_Journal.swf URL-encoded as Quest%5FJournal.swf.
+    for (auto at = name.find("%5f"); at != std::string::npos; at = name.find("%5f", at)) name.replace(at, 3, "_");
     if (name == "hudmenu.swf") return TextArea::HUD;
     if (name == "dialoguemenu.swf") return TextArea::Dialogue;
     if (name == "inventorymenu.swf") return TextArea::Inventory;

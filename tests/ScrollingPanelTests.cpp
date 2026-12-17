@@ -42,9 +42,10 @@ int main()
     // Tutorial popup: HelpText is a scrolling component wrapping textField.
     auto tutorial = Clip(), help = Clip(), field = Field(180), title = Field(30), buttons = Clip();
     help.SetMember("textField", field);
-    tutorial.SetMember("ApplyButtonArt", Value("native API"));
+    // Layout of Skyrim SE tutorialmenu.swf: HelpTitle, not LE's TitleText.
     tutorial.SetMember("HelpText", help); tutorial.SetMember("HelpScrollingText", help);
-    tutorial.SetMember("TitleText", title); tutorial.SetMember("ButtonRect", buttons);
+    tutorial.SetMember("HelpTitle", title); tutorial.SetMember("ButtonRect", buttons);
+    field.SetMember("autoSize", Value("left"));
     field.SetMember("scroll", Value(6)); field.SetMember("maxscroll", Value(4));
     for (double factor : {1.5, 2.5}) {
         std::vector<Value> visited;
@@ -52,6 +53,10 @@ int main()
         check(contains(visited, field) && contains(visited, help), "help text is owned before the generic pass can grow it");
         check(!contains(visited, title), "title keeps the generic treatment");
         check(RE::TestNumber(field, "_height") == 180, "help box keeps its authored height inside the frame");
+        check(Text(field, "autoSize") == "none", "help box cannot auto-size past the frame");
+        field.SetMember("_height", Value(260)); // a native/CLIK redraw grows it
+        bigtext::PrepareScrollingPanels(tutorial, &movie, factor, visited);
+        check(RE::TestNumber(field, "_height") == 180, "help box is pinned back to its authored height");
         check(Text(field, "textAutoSize") == "none", "enlarged help text is not shrunk back to fit");
         check(lastFactor == factor && boundedCalls == 0, "glyphs are enlarged without resizing the box");
         check(RE::TestNumber(field, "scroll") == 4, "scroll position is clamped to the new last line");
@@ -59,7 +64,8 @@ int main()
     {
         std::vector<Value> visited;
         bigtext::PrepareScrollingPanels(tutorial, &movie, 1, visited);
-        check(Text(field, "textAutoSize") == "shrink" && lastFactor == 1, "100% restores native auto-size and glyphs");
+        check(Text(field, "textAutoSize") == "shrink" && Text(field, "autoSize") == "left" && lastFactor == 1,
+            "100% restores native auto-size and glyphs");
     }
 
     // Console: the history sits between CurrentSelection and CommandEntry.
@@ -80,6 +86,18 @@ int main()
         history.SetMember("scroll", Value(5));
         bigtext::PrepareScrollingPanels(console, &movie, 2, visited);
         check(RE::TestNumber(history, "scroll") == 5, "a Page Up position is left alone");
+    }
+    // Main menu confirmation prompt keeps its authored box and shrinks to fit.
+    auto start = Clip(), confirm = Clip(), prompt = Field(137);
+    confirm.SetMember("textField", prompt); start.SetMember("ConfirmPanel_mc", confirm);
+    prompt.SetMember("textAutoSize", Value("none"));
+    {
+        std::vector<Value> visited;
+        bigtext::PrepareMainMenu(start, &movie, 1.35, visited);
+        check(contains(visited, prompt) && RE::TestNumber(prompt, "_height") == 137 &&
+            Text(prompt, "textAutoSize") == "shrink", "continue prompt stays in its box");
+        bigtext::PrepareMainMenu(start, &movie, 1, visited);
+        check(Text(prompt, "textAutoSize") == "none", "100% restores the prompt");
     }
     return failures ? 1 : 0;
 }

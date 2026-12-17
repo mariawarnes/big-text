@@ -31,6 +31,16 @@ Reported on the 1.0.1 test build (main + quantity-slider fix), photos in the pro
 - Console (`~`): run enough commands to fill the history at 150% and 250%. History lines must not overlap each other or the input line; the newest line stays visible after each command, and Page Up/Page Down still scroll. The input line itself is not enlarged (unchanged).
 - Not addressed: the quest title clipped on the right in the journal behind the popup may be the photo crop; recheck with a screenshot.
 
+### Second round after 1.0.1-test2
+
+Checked against Skyrim SE's own `tutorialmenu.swf` and `startmenu.swf` (from `Skyrim - Interface.bsa`) and the test2 BigText.log.
+
+- Tutorial popups (journal, barter): SE names the title `HelpTitle`, so the first fix never matched. The help text (a CLIK TextArea, 350x120) is now pinned to its authored height with auto-size off. At 135% the text must stay above Tab Exit and scroll with the scrollbar or mouse wheel.
+- Main menu: "Continue from your last saved game?" and "Load this game?" keep their authored boxes and shrink to fit instead of growing over the save list. On the load page the "Available Now" banner stays on one line in its authored box and shrinks to fit, with the X key at native size. Compare with F8 at 100%. If the confirm prompt still overlaps the character list there, the overlap is native.
+- Item card: hold Up/Down to scroll fast through the barter list and stop on an item. The card must be the same size as when you step onto that item with single presses.
+- Journal: the log now reports `Quest_Journal.swf` and the `Journal=` size from `[TextSizes]` applies (before, the URL-encoded `Quest%5FJournal.swf` fell back to `Other`).
+- Item list: names that would cross the column shrink, so their text is smaller than short names. That is intended. Other differences in size between rows come from the camera angle.
+
 ## 0.2.5 screenshot regressions (pending in-game verification)
 
 - Aim at Song of the Alchemists: compare F8 off/on at 125%, 150% and 250%. The E button, Read action, item name, weight and value must stay together within the original HUD layout. Repeat with short and long names.

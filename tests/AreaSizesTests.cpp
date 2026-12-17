@@ -35,6 +35,7 @@ int main()
     Value sky, vanilla;
     sky.members["inventoryLists"].members["itemList"].members["layout"].members["columnLayoutData"].array = true;
     vanilla.members["InventoryLists_mc"].members["ItemsList"] = {};
+    check(MovieArea("Interface/Quest%5FJournal.swf") == TextArea::Journal, "URL-encoded journal movie uses the Journal size");
     check(IsSkyUIMenu(sky), "detect entire SkyUI item menu");
     check(!IsSkyUIMenu(vanilla), "do not override vanilla inventory with SkyUI setting");
     return failures ? 1 : 0;
