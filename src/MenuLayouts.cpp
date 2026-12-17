@@ -155,7 +155,7 @@ void SaveInformation(RE::GFxValue& panel, RE::GFxMovie* movie, double factor, st
 // The box keeps the authored height it had when first seen (no autoSize growth).
 // shrink=false: overflow scrolls in a native scrolling component.
 // shrink=true: overflow shrinks back toward the native size to fit the box.
-void ResizeInPlace(RE::GFxValue& field, RE::GFxMovie* movie, double factor, bool shrink)
+void ResizeInPlace(RE::GFxValue& field, RE::GFxMovie* movie, double factor, bool shrink, double heightScale = 1)
 {
     RE::GFxValue fonts, saved, value;
     if (!field.GetMember("__bigTextFontState", &fonts) || !fonts.IsObject()) {
@@ -180,9 +180,30 @@ void ResizeInPlace(RE::GFxValue& field, RE::GFxMovie* movie, double factor, bool
         field.SetMember("autoSize", RE::GFxValue("none"));
         field.SetMember("textAutoSize", RE::GFxValue(shrink ? "shrink" : "none"));
     }
-    if (const auto height = Number(fonts, "panelHeight"); height && Number(field, "_height") != height)
-        Set(field, "_height", *height);
+    if (const auto height = Number(fonts, "panelHeight")) {
+        const double target = *height * (factor == 1 ? 1 : heightScale);
+        if (const auto current = Number(field, "_height"); !current || std::abs(*current - target) > .25)
+            Set(field, "_height", target);
+    }
     ResizeTextFonts(field, fonts, movie, factor, false);
+}
+// A text box on a bottom bar: enlarge it upward from its native bottom edge,
+// so its last line stays on screen (lockpicking Lock Level / Lockpicks, 1.0.1-test6).
+void GrowUpward(RE::GFxValue& field, RE::GFxMovie* movie, double factor, std::vector<RE::GFxValue>& visited)
+{
+    Mark(field, visited);
+    const auto y = Number(field, "_y");
+    ResizeInPlace(field, movie, factor, false, factor);
+    RE::GFxValue fonts;
+    if (!field.GetMember("__bigTextFontState", &fonts) || !fonts.IsObject()) return;
+    if (!Number(fonts, "panelY")) {
+        if (!y) return;
+        Set(fonts, "panelY", *y);
+    }
+    const auto nativeY = Number(fonts, "panelY"), height = Number(fonts, "panelHeight");
+    if (!nativeY || !height) return;
+    const double target = *nativeY - *height * (factor - 1);
+    if (const auto current = Number(field, "_y"); !current || std::abs(*current - target) > .25) Set(field, "_y", target);
 }
 void Promotion(RE::GFxValue& holder, RE::GFxMovie* movie, double factor, bool narrowColumn, std::vector<RE::GFxValue>& visited)
 {
@@ -342,6 +363,16 @@ void PrepareScrollingPanels(RE::GFxValue& node, RE::GFxMovie* movie, double fact
             // Keep the reader's position valid after line count changes.
             if (field.GetMember("maxscroll", &maxScroll) && maxScroll.IsNumber() && before > maxScroll.GetNumber())
                 field.SetMember("scroll", maxScroll);
+        }
+    }
+    // LockpickingMenu (lockpickingmenu.swf).
+    RE::GFxValue bar, info, row;
+    // Its prompts are spaced in WidgetLayout, after the generic button pass.
+    if (Display(node, "BottomBar_mc", bar) && Display(bar, "InfoRect_mc", info) && Display(bar, "ButtonRect_mc", row) &&
+        row.HasMember("RotatePickButton") && info.HasMember("LockLevelText")) {
+        for (const char* name : {"LockLevelText", "NumLockpicksText"}) {
+            RE::GFxValue text;
+            if (Display(info, name, text)) GrowUpward(text, movie, factor, visited);
         }
     }
     // Console (console.swf): PositionTextFields fixes CommandHistory between

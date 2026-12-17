@@ -36,4 +36,25 @@ inline PanelFit FitShiftedPanel(double requested, double left, double right, dou
     // Anchor a so that a + (centre - a) * scale == target.
     return {scale, (target - centre * scale) / (1 - scale)};
 }
+// Scaling anchor along one axis that keeps the point at `align` (0 = low edge,
+// .5 = centre) of [low, high] fixed where possible, then slides the scaled span
+// inside [limitLow, limitHigh].
+inline double PlacePanelAxis(double scale, double low, double high, double limitLow, double limitHigh, double align)
+{
+    const double size = high - low, pivot = low + align * size;
+    if (!(scale - 1 > 1e-6) || !(size > 0)) return pivot;
+    const double half = size * scale / 2;
+    double centre = pivot + (.5 - align) * size * scale;
+    if (std::isfinite(limitLow) && std::isfinite(limitHigh) && limitLow + half <= limitHigh - half)
+        centre = std::clamp(centre, limitLow + half, limitHigh - half);
+    return (centre - (low + high) / 2 * scale) / (1 - scale);
+}
+// Largest scale up to `requested` at which a span fits between its limits.
+inline double FitPanelScale(double requested, double low, double high, double limitLow, double limitHigh)
+{
+    if (!std::isfinite(requested) || !(high > low)) return 1;
+    if (!std::isfinite(limitLow) || !std::isfinite(limitHigh) || !(limitHigh > limitLow))
+        return (std::max)(1.0, requested);
+    return std::clamp((limitHigh - limitLow) / (high - low), 1.0, (std::max)(1.0, requested));
+}
 }

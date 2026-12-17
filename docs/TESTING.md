@@ -46,6 +46,18 @@ Checked against Skyrim SE's own `tutorialmenu.swf` and `startmenu.swf` (from `Sk
 - Item lists (inventory, barter, container, magic): the column background widens with the text, so long names such as "Common Soul Gem (Common) (2)" stay full size and the divider moves right. Right-aligned category lists still shrink names that would cross their column. The item card may come out a little smaller to stay clear of the wider list.
 - Item card: hold Up/Down, stop on an item and watch it for a few seconds. The card must not drift or pulse. After each change of item it settles once, within about 150 ms, and then stays put.
 
+## Sixth round after 1.0.1-test6
+
+- Barter/inventory/container at 140% and 180%: the item card grows right and
+  down (stopping at the button bar), and the 3D item moves up and right with
+  it, so the item never covers the card title or its type label. The 3D item
+  move applies from the next item selected. BigText.log logs one
+  "Item 3D offset" line; send it along if the item moves the wrong way or too
+  far.
+- Zoom an item (inspect) and back: the zoom must behave as in vanilla.
+- Lockpicking: the Rotate Pick / Rotate Lock / Exit prompts must not overlap,
+  and "Lock Level: Novice" and "Lockpicks Left: N" must show both lines.
+
 ## Fifth round after 1.0.1-test5
 
 - Barter/inventory at 140% and 180%: the item card keeps its size when the

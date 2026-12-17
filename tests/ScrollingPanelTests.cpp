@@ -99,5 +99,20 @@ int main()
         bigtext::PrepareMainMenu(start, &movie, 1, visited);
         check(Text(prompt, "textAutoSize") == "none", "100% restores the prompt");
     }
+    {
+        // Lockpicking: Lock Level / Lockpicks grow upward from the bottom edge.
+        auto menu = Clip(), bar = Clip(), info = Clip(), row = Clip(), level = Field(55.7), picks = Field(55.7);
+        level.SetMember("_y", Value(3.4)); picks.SetMember("_y", Value(3.4));
+        info.SetMember("LockLevelText", level); info.SetMember("NumLockpicksText", picks);
+        row.SetMember("RotatePickButton", Clip());
+        bar.SetMember("InfoRect_mc", info); bar.SetMember("ButtonRect_mc", row); menu.SetMember("BottomBar_mc", bar);
+        for (double factor : {1.8, 1.0}) {
+            std::vector<Value> visited;
+            bigtext::PrepareScrollingPanels(menu, &movie, factor, visited);
+            const double height = RE::TestNumber(level, "_height"), y = RE::TestNumber(level, "_y");
+            check(std::abs(height - 55.7 * factor) < .3, "lock level box grows with the text");
+            check(std::abs(y + height - (3.4 + 55.7)) < .3, "lock level box keeps its native bottom edge");
+        }
+    }
     return failures ? 1 : 0;
 }

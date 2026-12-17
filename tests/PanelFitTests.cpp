@@ -39,5 +39,21 @@ int main()
         check(std::abs((place(550) + place(1050)) / 2 - 800) < 1e-6, "a card that fits stays on its native centre");
         check(bigtext::FitShiftedPanel(1, 550, 1050, 700, 1600).scale == 1, "100% is untouched");
     }
+    // Card grows right and down from its top-left, inside the limits.
+    {
+        auto place = [](double a, double s, double x) { return a + (x - a) * s; };
+        const double s = bigtext::FitPanelScale(1.5, 100, 300, 50, 700);
+        check(s == 1.5, "panel scale keeps the requested size when it fits");
+        const double ax = bigtext::PlacePanelAxis(s, 100, 300, 50, 700, 0);
+        check(std::abs(place(ax, s, 100) - 100) < 1e-6, "card keeps its left edge and grows right");
+        // Vertical: native 400..500, bar at 520 -> grows down, then slides up.
+        const double ay = bigtext::PlacePanelAxis(1.5, 400, 500, 0, 520, 0);
+        check(std::abs(place(ay, 1.5, 500) - 520) < 1e-6 && place(ay, 1.5, 400) < 400,
+            "card stops at the button bar and rises only by the overflow");
+        const double free = bigtext::PlacePanelAxis(1.5, 400, 500, 0, 700, 0);
+        check(std::abs(place(free, 1.5, 400) - 400) < 1e-6, "card with room below keeps its top");
+        check(bigtext::FitPanelScale(2.5, 400, 500, 0, 520) == 2.5 &&
+            bigtext::FitPanelScale(9, 400, 500, 0, 520) == 5.2, "vertical fit limits the scale only past the screen");
+    }
     return failures ? 1 : 0;
 }
