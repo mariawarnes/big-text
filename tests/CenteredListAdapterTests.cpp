@@ -108,6 +108,7 @@ int main() {
     // widens with the text and names keep their full size (no narrowing).
     auto items = List(), itemHolder = Clip(), background = Clip();
     background.SetMember("_xscale", Value(80));
+    itemHolder.SetMember("_name", Value("ItemsListHolder"));
     itemHolder.SetMember("ListBackground", background); items.SetMember("_parent", itemHolder);
     Value itemRow, itemField; items.GetMember("Entry1", &itemRow); itemRow.GetMember("textField", &itemField);
     itemField.SetMember("align", Value("left"));
@@ -119,6 +120,20 @@ int main() {
     }
     run(items, 1);
     check(near(RE::TestNumber(background, "_xscale"), 80), "100% restores the native column width");
+
+    // The category column is also left-aligned but must not grow into the
+    // item column; its labels are narrowed to the visible column instead.
+    auto categories = List(), categoryHolder = Clip(), categoryBackground = Clip();
+    categoryBackground.SetMember("_xscale", Value(80));
+    categoryHolder.SetMember("_name", Value("CategoriesListHolder"));
+    categoryHolder.SetMember("ListBackground", categoryBackground); categories.SetMember("_parent", categoryHolder);
+    Value categoryRow, categoryField; categories.GetMember("Entry1", &categoryRow); categoryRow.GetMember("textField", &categoryField);
+    categoryField.SetMember("align", Value("left"));
+    run(categories, 2);
+    check(near(RE::TestNumber(categoryBackground, "_xscale"), 80), "category column background keeps its native width");
+    check(RE::TestNumber(categoryField, "_width") < 196, "category labels narrow to the visible column instead");
+    run(categories, 1);
+    check(near(RE::TestNumber(categoryField, "_width"), 196), "100% restores category labels");
 
     auto skyUI = List(), layout = Value::Make(Value::Kind::Object);
     layout.SetMember("columnLayoutData", Value::Make(Value::Kind::Array)); skyUI.SetMember("layout", layout);

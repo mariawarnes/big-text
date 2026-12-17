@@ -239,6 +239,12 @@ bool WidenColumn(RE::GFxValue& list, RE::GFxValue& state, double factor)
     if (Number(state, "leftAligned").value_or(0) == 0) return false;
     RE::GFxValue holder, background;
     if (!Display(list, "_parent", holder) || !Display(holder, "ListBackground", background)) return false;
+    // Only the item column may grow. The category column is left-aligned too,
+    // and widening its background runs it over the item list's divider.
+    RE::GFxValue name;
+    if (!holder.GetMember("_name", &name) || !name.IsString() ||
+        std::string_view(name.GetString()) != "ItemsListHolder")
+        return false;
     if (!Number(state, "backgroundXScale")) {
         const auto scale = Number(background, "_xscale");
         if (!scale || std::abs(*scale) < .01) return false;
