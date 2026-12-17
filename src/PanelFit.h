@@ -14,4 +14,26 @@ inline double FitCenteredPanel(double requested, double left, double right, doub
     const double available = (std::min)(centre - limitLeft, limitRight - centre);
     return std::clamp(available / halfWidth, 1.0, (std::max)(1.0, requested));
 }
+struct PanelFit {
+    double scale;   // applied scale
+    double anchorX; // scaling anchor that places the panel inside the limits
+};
+// Like FitCenteredPanel, but the panel may slide off its native centre to use
+// the whole span between the limits. A widened inventory item column pushed
+// the left limit right and the centred card shrank (1.0.1-test5); sliding it
+// toward the free space keeps it at the requested size wherever that fits.
+inline PanelFit FitShiftedPanel(double requested, double left, double right, double limitLeft, double limitRight)
+{
+    const double centre = (left + right) / 2;
+    if (!std::isfinite(requested) || !std::isfinite(left) || !std::isfinite(right) || !std::isfinite(limitLeft) ||
+        !std::isfinite(limitRight) || right <= left || limitRight <= limitLeft) return {1, centre};
+    const double width = right - left;
+    const double scale = std::clamp((limitRight - limitLeft) / width, 1.0, (std::max)(1.0, requested));
+    if (scale - 1 < 1e-6) return {1, centre};
+    const double half = width * scale / 2;
+    const double lowest = limitLeft + half, highest = limitRight - half;
+    const double target = lowest <= highest ? std::clamp(centre, lowest, highest) : centre;
+    // Anchor a so that a + (centre - a) * scale == target.
+    return {scale, (target - centre * scale) / (1 - scale)};
+}
 }

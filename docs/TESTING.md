@@ -46,6 +46,18 @@ Checked against Skyrim SE's own `tutorialmenu.swf` and `startmenu.swf` (from `Sk
 - Item lists (inventory, barter, container, magic): the column background widens with the text, so long names such as "Common Soul Gem (Common) (2)" stay full size and the divider moves right. Right-aligned category lists still shrink names that would cross their column. The item card may come out a little smaller to stay clear of the wider list.
 - Item card: hold Up/Down, stop on an item and watch it for a few seconds. The card must not drift or pulse. After each change of item it settles once, within about 150 ms, and then stays put.
 
+## Fifth round after 1.0.1-test5
+
+- Barter/inventory at 140% and 180%: the item card keeps its size when the
+  item column widens. Where there is room it slides right instead of
+  shrinking; it only stops growing once it fills the space between the item
+  column and the screen edge.
+- The last category (BOOKS, FOOD...) is clipped at the top of the E Buy /
+  Tab Exit bar instead of being drawn underneath it. Scroll the categories
+  to the end to check the last one still becomes visible.
+- Change the size several times quickly: the "Big Text: NN%" messages in the
+  top-left must be spaced apart, not drawn on top of each other.
+
 ## Fourth round after 1.0.1-test4
 
 - Barter, inventory and container menus at 150% and above: item names must

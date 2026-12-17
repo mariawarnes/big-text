@@ -119,8 +119,31 @@ void SaveTransform(RE::GFxValue& state, const char* prefix, CenteredListTransfor
     for (unsigned i = 0; i < 4; ++i) Set(state, (std::string(prefix) + names[i]).c_str(), values[i]);
 }
 
-bool Viewport(RE::GFxValue& list, RE::GFxValue& state, double anchorX, double anchorY, double factor,
-    std::vector<RE::GFxValue>& visited)
+// Inventory, barter, container and gift menus draw a button bar over the
+// bottom of the lists. The category border runs under it (to y=710 against a
+// bar at 645), so enlarged categories were drawn beneath the bar
+// (1.0.1-test5). Returns the bar's top edge in the list's native space.
+std::optional<double> BarTop(RE::GFxValue& list, RE::GFxMovie* movie, double top)
+{
+    RE::GFxValue owner = list, bar;
+    for (int level = 0; level < 4 && !bar.IsDisplayObject(); ++level) {
+        RE::GFxValue parent;
+        if (!Display(owner, "_parent", parent)) return {};
+        owner = parent;
+        Display(owner, "BottomBar_mc", bar);
+    }
+    if (!bar.IsDisplayObject()) return {};
+    RE::GFxValue point;
+    movie->CreateObject(&point);
+    Set(point, "x", 0); Set(point, "y", 0);
+    if (!bar.Invoke("localToGlobal", nullptr, &point, 1) || !list.Invoke("globalToLocal", nullptr, &point, 1)) return {};
+    const auto y = Number(point, "y");
+    // Ignore a bar that is not below the list's top (another layout).
+    if (!y || *y <= top) return {};
+    return *y;
+}
+bool Viewport(RE::GFxValue& list, RE::GFxMovie* movie, RE::GFxValue& state, double anchorX, double anchorY,
+    double factor, std::vector<RE::GFxValue>& visited)
 {
     constexpr const char* name = "__bigTextCenteredMask";
     RE::GFxValue mask;
@@ -149,7 +172,7 @@ bool Viewport(RE::GFxValue& list, RE::GFxValue& state, double anchorX, double an
         Set(state, "viewLeft", (std::min)(*left, Number(state, "fieldLeft").value_or(*left)));
         Set(state, "viewTop", *top);
         Set(state, "viewRight", (std::max)(*right, Number(state, "fieldRight").value_or(*right)));
-        Set(state, "viewBottom", *bottom);
+        Set(state, "viewBottom", (std::min)(*bottom, BarTop(list, movie, *top).value_or(*bottom)));
     }
     if (!Display(list, name, mask)) {
         RE::GFxValue depth;
@@ -331,7 +354,7 @@ bool ResizeCenteredList(RE::GFxValue& list, RE::GFxMovie* movie, double factor,
     // interferes with the dialogue reveal animation. Still enlarge its rows
     // together around the selected entry, preserving native input/scrolling.
     const bool widened = shape->scrolling && !dialogue && WidenColumn(list, state, factor);
-    if (shape->scrolling && !dialogue && !Viewport(list, state, *anchorX, *anchorY, factor, visited) &&
+    if (shape->scrolling && !dialogue && !Viewport(list, movie, state, *anchorX, *anchorY, factor, visited) &&
         Number(state, "viewportWarning").value_or(0) == 0) {
         SKSE::log::warn("Centered list viewport unavailable; retaining requested text magnification {}", factor);
         Set(state, "viewportWarning", 1);

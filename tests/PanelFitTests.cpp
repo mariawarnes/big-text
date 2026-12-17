@@ -1,4 +1,6 @@
 #include "PanelFit.h"
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 
 int main()
@@ -23,5 +25,19 @@ int main()
         "wide layouts retain the requested magnification");
     check(bigtext::FitCenteredPanel(1, 550, 1050, 490, 1220) == 1, "reset restores the native scale");
     check(bigtext::FitCenteredPanel(2, 0, 0, 0, 0) == 1, "empty initialization is harmless");
+    // Shifted fit: card 550..1050 (centre 800), limits 700..1600 (900 wide).
+    for (double requested : {1.2, 1.5, 1.8, 2.5}) {
+        const auto fit = bigtext::FitShiftedPanel(requested, 550, 1050, 700, 1600);
+        const double expected = (std::min)(requested, 900.0 / 500);
+        check(std::abs(fit.scale - expected) < 1e-9, "shifted card keeps the requested size where it fits");
+        auto place = [&](double x) { return fit.anchorX + (x - fit.anchorX) * fit.scale; };
+        check(place(550) >= 700 - 1e-6 && place(1050) <= 1600 + 1e-6, "shifted card stays inside the limits");
+    }
+    {
+        const auto fit = bigtext::FitShiftedPanel(1.2, 550, 1050, 490, 1220);
+        auto place = [&](double x) { return fit.anchorX + (x - fit.anchorX) * fit.scale; };
+        check(std::abs((place(550) + place(1050)) / 2 - 800) < 1e-6, "a card that fits stays on its native centre");
+        check(bigtext::FitShiftedPanel(1, 550, 1050, 700, 1600).scale == 1, "100% is untouched");
+    }
     return failures ? 1 : 0;
 }

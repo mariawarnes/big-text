@@ -202,8 +202,9 @@ void InventoryCard(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::
         if (movie->GetVariable(&safe, "Stage.safeRect") && safe.IsObject()) margin += Number(safe, "x").value_or(0);
         if (x && width) limitRight = ConvertX(root, parent, movie, *x + *width - margin);
     }
-    if (limitLeft && limitRight) factor = FitCenteredPanel(factor, left, right, *limitLeft + 12, *limitRight);
-    Transform(holder, state, factor, (left + right) / 2, *Number(state, "_y") + (cardY + bounds->bottom * cardSY) * sy);
+    PanelFit fit{factor, (left + right) / 2};
+    if (limitLeft && limitRight) fit = FitShiftedPanel(factor, left, right, *limitLeft + 12, *limitRight);
+    Transform(holder, state, fit.scale, fit.anchorX, *Number(state, "_y") + (cardY + bounds->bottom * cardSY) * sy);
 }
 void SkillsLayout(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::vector<RE::GFxValue>& visited)
 {

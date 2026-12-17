@@ -129,7 +129,16 @@ int main() {
     categoryHolder.SetMember("ListBackground", categoryBackground); categories.SetMember("_parent", categoryHolder);
     Value categoryRow, categoryField; categories.GetMember("Entry1", &categoryRow); categoryRow.GetMember("textField", &categoryField);
     categoryField.SetMember("align", Value("left"));
+    // The menu's button bar covers the bottom of the category border.
+    auto lists = Clip(), barterMenu = Clip(), bar = Clip();
+    categoryHolder.SetMember("_parent", lists); lists.SetMember("_parent", barterMenu);
+    bar.SetMember("_parent", barterMenu); bar.SetMember("_y", Value(150)); barterMenu.SetMember("BottomBar_mc", bar);
     run(categories, 2);
+    {
+        Value state; categories.GetMember("__bigTextCenteredList", &state);
+        check(near(RE::TestNumber(state, "viewBottom"), 150), "category viewport stops at the button bar");
+        check(near(RE::TestNumber(state, "viewTop"), 0), "category viewport keeps its native top");
+    }
     check(near(RE::TestNumber(categoryBackground, "_xscale"), 80), "category column background keeps its native width");
     check(RE::TestNumber(categoryField, "_width") < 196, "category labels narrow to the visible column instead");
     run(categories, 1);
