@@ -1,12 +1,16 @@
 #include "WidgetLayout.h"
 #include "WidgetBounds.h"
 #include "PanelFit.h"
+#include "Item3DOffset.h"
+#include <limits>
+#include <utility>
 #include "ButtonAlignment.h"
 #include "FontResize.h"
 #include "JournalConfirmation.h"
 #include "JournalTabConstraints.h"
 #include "ItemCardContainer.h"
 #include <optional>
+#include <string>
 
 namespace bigtext {
 namespace {
@@ -128,6 +132,24 @@ std::optional<double> ConvertX(RE::GFxValue& from, RE::GFxValue& to, RE::GFxMovi
     if (!from.Invoke("localToGlobal", &ignored, &point, 1) || !to.Invoke("globalToLocal", &ignored, &point, 1)) return {};
     return Number(point, "x");
 }
+std::optional<double> ConvertY(RE::GFxValue& from, RE::GFxValue& to, RE::GFxMovie* movie, double y)
+{
+    RE::GFxValue point, ignored;
+    movie->CreateObject(&point);
+    point.SetMember("x", RE::GFxValue(0.0)); point.SetMember("y", RE::GFxValue(y));
+    if (!from.Invoke("localToGlobal", &ignored, &point, 1) || !to.Invoke("globalToLocal", &ignored, &point, 1)) return {};
+    return Number(point, "y");
+}
+std::optional<std::pair<double, double>> ToGlobal(RE::GFxValue& from, RE::GFxMovie* movie, double x, double y)
+{
+    RE::GFxValue point, ignored;
+    movie->CreateObject(&point);
+    point.SetMember("x", RE::GFxValue(x)); point.SetMember("y", RE::GFxValue(y));
+    if (!from.Invoke("localToGlobal", &ignored, &point, 1)) return {};
+    const auto gx = Number(point, "x"), gy = Number(point, "y");
+    if (!gx || !gy) return {};
+    return std::pair{*gx, *gy};
+}
 void InventoryCard(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::vector<RE::GFxValue>& visited)
 {
     RE::GFxValue lists, card, holder, parent, state;
@@ -152,9 +174,25 @@ void InventoryCard(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::
     // the holder. Do not cache its temporary position from menu construction.
     if (!Geometry(holder, movie, state)) return;
     // The card's authored geometry remains untouched, including while hidden.
-    // Its frame still invalidates bounds when a different item type is shown.
-    const auto bounds = RememberWidgetBounds(card, state, [] {});
-    if (!bounds) return;
+    // Its bounds are measured in its own space every tick, but only a
+    // measurement that holds still for several ticks replaces the one in use:
+    // - a per-frame cache could keep a mid-update measurement while the list
+    //   was held scrolling, leaving the card small (1.0.1-test2);
+    // - using every tick's measurement made the card drift and pulse with the
+    //   card's own animation (1.0.1-test3).
+    RE::GFxValue measured;
+    if (!card.Invoke("getBounds", &measured, &card, 1) || !measured.IsObject()) return;
+    const auto mLeft = Number(measured, "xMin"), mTop = Number(measured, "yMin");
+    const auto mRight = Number(measured, "xMax"), mBottom = Number(measured, "yMax");
+    if (!mLeft || !mTop || !mRight || !mBottom || *mRight - *mLeft <= .01 || *mBottom - *mTop <= .01) return;
+    const WidgetBounds sample{*mLeft, *mTop, *mRight, *mBottom};
+    // What the card shows: its timeline frame (item type) and the item name.
+    std::string key = std::to_string(Number(card, "_currentframe").value_or(0));
+    RE::GFxValue nameClip, nameField, nameText;
+    if (Display(card, "ItemText", nameClip) && Display(nameClip, "ItemTextField", nameField) &&
+        nameField.GetMember("text", &nameText) && nameText.IsString()) key += nameText.GetString();
+    const auto adopted = AdoptStableBounds(state, sample, key);
+    const auto* bounds = &adopted;
     const double sx = *Number(state, "_xscale") / 100;
     const double sy = *Number(state, "_yscale") / 100;
     if (sx <= 0 || sy <= 0) return;
@@ -185,8 +223,38 @@ void InventoryCard(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::
         if (movie->GetVariable(&safe, "Stage.safeRect") && safe.IsObject()) margin += Number(safe, "x").value_or(0);
         if (x && width) limitRight = ConvertX(root, parent, movie, *x + *width - margin);
     }
-    if (limitLeft && limitRight) factor = FitCenteredPanel(factor, left, right, *limitLeft + 12, *limitRight);
-    Transform(holder, state, factor, (left + right) / 2, *Number(state, "_y") + (cardY + bounds->bottom * cardSY) * sy);
+    const double top = *Number(state, "_y") + (cardY + bounds->top * cardSY) * sy;
+    const double bottom = *Number(state, "_y") + (cardY + bounds->bottom * cardSY) * sy;
+    // The menu's button bar and the top of the screen bound the card vertically.
+    std::optional<double> limitTop, limitBottom;
+    RE::GFxValue bar;
+    if (Display(node, "BottomBar_mc", bar) || Display(node, "bottomBar", bar))
+        if (auto y = ConvertY(bar, parent, movie, 0)) limitBottom = *y - 8;
+    if (root.IsDisplayObject() && visible.IsObject()) {
+        const auto y = Number(visible, "y"), height = Number(visible, "height");
+        if (y) limitTop = ConvertY(root, parent, movie, *y + 16);
+        if (y && height && !limitBottom) limitBottom = ConvertY(root, parent, movie, *y + *height - 16);
+    }
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double hLow = limitLeft ? *limitLeft + 12 : nan, hHigh = limitRight ? *limitRight : nan;
+    const double vLow = limitTop.value_or(nan), vHigh = limitBottom.value_or(nan);
+    // 1.0.1-test6: growing upward from its bottom edge pushed the card's title
+    // under the 3D item. It now grows right and down (Maria's request), up to
+    // the screen edge and the button bar, and only slides up/left from there.
+    const double scale = (std::min)(FitPanelScale(factor, left, right, hLow, hHigh),
+        FitPanelScale(factor, top, bottom, vLow, vHigh));
+    const double ax = PlacePanelAxis(scale, left, right, hLow, hHigh, 0);
+    const double ay = PlacePanelAxis(scale, top, bottom, vLow, vHigh, 0);
+    Transform(holder, state, scale, ax, ay);
+    if (skyUI) return; // SkyUI places its 3D item from its own settings.
+    // Move the 3D item with the card: right with the card's centre, and up by
+    // however far the card's top had to rise to stay above the button bar.
+    const double newTop = ay + (top - ay) * scale;
+    const double newCentre = ax + ((left + right) / 2 - ax) * scale;
+    const auto from = ToGlobal(parent, movie, (left + right) / 2, top);
+    const auto to = ToGlobal(parent, movie, newCentre, (std::min)(top, newTop));
+    const auto height = visible.IsObject() ? Number(visible, "height") : std::nullopt;
+    if (from && to && height) SetItem3DOffset(to->first - from->first, from->second - to->second, *height);
 }
 void SkillsLayout(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::vector<RE::GFxValue>& visited)
 {
@@ -284,6 +352,39 @@ void MapFooter(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::vect
         x += b.width * fitted + 12;
     }
     date.SetMember("_y", RE::GFxValue(y - 12 - *Number(dateState, "_height") * factor));
+}
+// Lockpicking bottom bar: the three prompts sit at fixed x positions. Enlarged
+// prompts ran into the next key icon (1.0.1-test6), so push each one right of
+// the previous prompt's text. Native positions are kept and restored at 100%.
+void LockpickingButtons(RE::GFxValue& row, double factor)
+{
+    double previousRight = 0;
+    bool first = true;
+    for (const char* name : {"RotatePickButton", "RotateLockButton", "ExitButton"}) {
+        RE::GFxValue button, visible, nativeX, bounds, field, textWidth;
+        if (!Display(row, name, button)) continue;
+        if (!button.GetMember("__bigTextNativeX", &nativeX) || !nativeX.IsNumber()) {
+            const auto x = Number(button, "_x");
+            if (!x) continue;
+            nativeX = RE::GFxValue(*x);
+            if (!button.SetMember("__bigTextNativeX", nativeX)) continue;
+        }
+        if (button.GetMember("_visible", &visible) && visible.IsBool() && !visible.GetBool()) continue;
+        const auto x = Number(button, "_x");
+        if (!x || !button.Invoke("getBounds", &bounds, &row, 1) || !bounds.IsObject()) continue;
+        const auto left = Number(bounds, "xMin");
+        if (!left) continue;
+        double target = nativeX.GetNumber();
+        // getBounds includes the key art, which sits left of the clip's origin.
+        if (factor > 1 && !first) target = (std::max)(target, previousRight + 8 + (*x - *left));
+        if (std::abs(*x - target) > .25) button.SetMember("_x", RE::GFxValue(target));
+        first = false;
+        // The label box is wider than its text; measure the text itself.
+        const double scale = Number(button, "_xscale").value_or(100) / 100;
+        if (Display(button, "textField", field) && field.GetMember("textWidth", &textWidth) && textWidth.IsNumber())
+            previousRight = target + (Number(field, "_x").value_or(0) + textWidth.GetNumber() + 4) * scale;
+        else if (const auto right = Number(bounds, "xMax")) previousRight = *right + (target - *x);
+    }
 }
 }
 void ResizeMapFooter(RE::GFxValue& node, RE::GFxMovie* movie, double factor)
@@ -402,6 +503,7 @@ void ResizeWidgets(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::
             child.HasMember("RefreshArt") && child.HasMember("SetPlatform")) standaloneButtons.push_back(child);
     });
     for (auto& button : standaloneButtons) Unit(button, movie, factor, 0, 0, visited);
+    if (node.HasMember("RotatePickButton") && node.HasMember("RotateLockButton")) LockpickingButtons(node, factor);
 }
 }
 

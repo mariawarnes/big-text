@@ -45,6 +45,7 @@ public:
     bool Invoke(const char*, GFxValue* = nullptr, const GFxValue* = nullptr, unsigned = 0);
     bool SetDisplayInfo(const DisplayInfo&);
     bool CreateEmptyMovieClip(GFxValue*, const char*, std::int32_t);
+    std::uint32_t GetArraySize() const { return 0; }
     bool operator==(const GFxValue& other) const { return node && node == other.node; }
 };
 struct TestNode {
@@ -134,5 +135,6 @@ inline bool GFxValue::CreateEmptyMovieClip(GFxValue* out, const char* name, std:
 class GFxMovie {
 public:
     void CreateObject(GFxValue* out) { *out = GFxValue::Make(GFxValue::Kind::Object); }
+    bool GetVariable(GFxValue*, const char*) const { return false; }
 };
 }

@@ -1,5 +1,6 @@
 #include "NotificationLayout.h"
 #include "NotificationSizing.h"
+#include "MessageSpacing.h"
 #include <optional>
 
 namespace bigtext {
@@ -88,6 +89,11 @@ void ScaleNotification(RE::GFxValue& notification, RE::GFxMovie* movie, double f
 bool PrepareNotification(RE::GFxValue& node, RE::GFxMovie* movie, double factor,
     std::vector<RE::GFxValue>& visited)
 {
+    // HUD message list: scale its line pitch with the text (no member walk).
+    if (node.HasMember("ShownMessageArray") && node.HasMember("MessageArray")) {
+        RE::GFxValue messages;
+        if (movie->GetVariable(&messages, "_global.Messages")) ScaleMessageSpacing(messages, factor);
+    }
     if (IsNotification(node)) {
         ScaleNotification(node, movie, factor, visited);
         return true;

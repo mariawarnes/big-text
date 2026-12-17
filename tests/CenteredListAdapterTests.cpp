@@ -50,6 +50,18 @@ int main() {
             "native row geometry stays unmodified while its parent enlarges");
         check(field.node->unsupportedTextMethods == 0, "adapter never calls MovieClip methods on TextField");
     }
+    run(list, 2);
+    check(near(RE::TestNumber(field, "_x"), 99) && near(RE::TestNumber(field, "_width"), 99),
+        "enlarged right-aligned label is narrowed to the visible column");
+    {
+        double l = 99, r = 99 + 99, y = 0, y2 = 0; RE::TestToGlobal(row, l, y); RE::TestToGlobal(row, r, y2);
+        check(l >= -.001 && r <= 200.001, "label stays inside the native 200px column at 200%");
+    }
+    Value label; field.GetMember("textAutoSize", &label);
+    check(label.IsString() && std::string(label.GetString()) == "shrink", "names that still overflow use native shrink-to-fit");
+    run(list, 1);
+    check(near(RE::TestNumber(field, "_x"), 2) && near(RE::TestNumber(field, "_width"), 196),
+        "100% restores the native label box");
     for (int tick = 0; tick < 1000; ++tick) run(list, 1.5);
     check(near(RE::TestNumber(list, "_yscale"), 150), "idle adapter refreshes do not compound enlargement");
     run(list, 1);
@@ -91,6 +103,46 @@ int main() {
     check(run(initializing, 2), "initializing native list is claimed without resizing fonts");
     initializing.SetMember("iMaxItemsShown", Value(3)); run(initializing, 2);
     check(near(RE::TestNumber(initializing, "_yscale"), 200), "completed initialization applies selected magnification");
+
+    // Left-aligned item list in a holder with a ListBackground: the column
+    // widens with the text and names keep their full size (no narrowing).
+    auto items = List(), itemHolder = Clip(), background = Clip();
+    background.SetMember("_xscale", Value(80));
+    itemHolder.SetMember("_name", Value("ItemsListHolder"));
+    itemHolder.SetMember("ListBackground", background); items.SetMember("_parent", itemHolder);
+    Value itemRow, itemField; items.GetMember("Entry1", &itemRow); itemRow.GetMember("textField", &itemField);
+    itemField.SetMember("align", Value("left"));
+    for (double factor : {1.5, 2.5}) {
+        run(items, factor);
+        check(near(RE::TestNumber(background, "_xscale"), 80 * factor), "item column background widens with the text");
+        check(near(RE::TestNumber(itemField, "_x"), 2) && near(RE::TestNumber(itemField, "_width"), 196),
+            "long names keep their full box instead of shrinking");
+    }
+    run(items, 1);
+    check(near(RE::TestNumber(background, "_xscale"), 80), "100% restores the native column width");
+
+    // The category column is also left-aligned but must not grow into the
+    // item column; its labels are narrowed to the visible column instead.
+    auto categories = List(), categoryHolder = Clip(), categoryBackground = Clip();
+    categoryBackground.SetMember("_xscale", Value(80));
+    categoryHolder.SetMember("_name", Value("CategoriesListHolder"));
+    categoryHolder.SetMember("ListBackground", categoryBackground); categories.SetMember("_parent", categoryHolder);
+    Value categoryRow, categoryField; categories.GetMember("Entry1", &categoryRow); categoryRow.GetMember("textField", &categoryField);
+    categoryField.SetMember("align", Value("left"));
+    // The menu's button bar covers the bottom of the category border.
+    auto lists = Clip(), barterMenu = Clip(), bar = Clip();
+    categoryHolder.SetMember("_parent", lists); lists.SetMember("_parent", barterMenu);
+    bar.SetMember("_parent", barterMenu); bar.SetMember("_y", Value(150)); barterMenu.SetMember("BottomBar_mc", bar);
+    run(categories, 2);
+    {
+        Value state; categories.GetMember("__bigTextCenteredList", &state);
+        check(near(RE::TestNumber(state, "viewBottom"), 150), "category viewport stops at the button bar");
+        check(near(RE::TestNumber(state, "viewTop"), 0), "category viewport keeps its native top");
+    }
+    check(near(RE::TestNumber(categoryBackground, "_xscale"), 80), "category column background keeps its native width");
+    check(RE::TestNumber(categoryField, "_width") < 196, "category labels narrow to the visible column instead");
+    run(categories, 1);
+    check(near(RE::TestNumber(categoryField, "_width"), 196), "100% restores category labels");
 
     auto skyUI = List(), layout = Value::Make(Value::Kind::Object);
     layout.SetMember("columnLayoutData", Value::Make(Value::Kind::Array)); skyUI.SetMember("layout", layout);

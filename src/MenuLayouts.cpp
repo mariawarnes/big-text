@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace bigtext {
@@ -150,6 +151,60 @@ void SaveInformation(RE::GFxValue& panel, RE::GFxMovie* movie, double factor, st
     }
     Set(information, "_y", top);
 }
+// Enlarge glyphs inside a text box whose size and position the menu owns.
+// The box keeps the authored height it had when first seen (no autoSize growth).
+// shrink=false: overflow scrolls in a native scrolling component.
+// shrink=true: overflow shrinks back toward the native size to fit the box.
+void ResizeInPlace(RE::GFxValue& field, RE::GFxMovie* movie, double factor, bool shrink, double heightScale = 1)
+{
+    RE::GFxValue fonts, saved, value;
+    if (!field.GetMember("__bigTextFontState", &fonts) || !fonts.IsObject()) {
+        if (factor == 1) return;
+        movie->CreateObject(&fonts);
+        if (!field.SetMember("__bigTextFontState", fonts)) return;
+    }
+    if (!fonts.GetMember("panelHeight", &saved)) {
+        for (const char* key : {"textAutoSize", "autoSize"}) {
+            if (field.GetMember(key, &value) && value.IsString())
+                fonts.SetMember((std::string("panel_") + key).c_str(), value);
+        }
+        if (const auto height = Number(field, "_height")) Set(fonts, "panelHeight", *height);
+        else return;
+    }
+    if (factor == 1) {
+        for (const char* key : {"textAutoSize", "autoSize"}) {
+            if (fonts.GetMember((std::string("panel_") + key).c_str(), &saved) && saved.IsString())
+                field.SetMember(key, saved);
+        }
+    } else {
+        field.SetMember("autoSize", RE::GFxValue("none"));
+        field.SetMember("textAutoSize", RE::GFxValue(shrink ? "shrink" : "none"));
+    }
+    if (const auto height = Number(fonts, "panelHeight")) {
+        const double target = *height * (factor == 1 ? 1 : heightScale);
+        if (const auto current = Number(field, "_height"); !current || std::abs(*current - target) > .25)
+            Set(field, "_height", target);
+    }
+    ResizeTextFonts(field, fonts, movie, factor, false);
+}
+// A text box on a bottom bar: enlarge it upward from its native bottom edge,
+// so its last line stays on screen (lockpicking Lock Level / Lockpicks, 1.0.1-test6).
+void GrowUpward(RE::GFxValue& field, RE::GFxMovie* movie, double factor, std::vector<RE::GFxValue>& visited)
+{
+    Mark(field, visited);
+    const auto y = Number(field, "_y");
+    ResizeInPlace(field, movie, factor, false, factor);
+    RE::GFxValue fonts;
+    if (!field.GetMember("__bigTextFontState", &fonts) || !fonts.IsObject()) return;
+    if (!Number(fonts, "panelY")) {
+        if (!y) return;
+        Set(fonts, "panelY", *y);
+    }
+    const auto nativeY = Number(fonts, "panelY"), height = Number(fonts, "panelHeight");
+    if (!nativeY || !height) return;
+    const double target = *nativeY - *height * (factor - 1);
+    if (const auto current = Number(field, "_y"); !current || std::abs(*current - target) > .25) Set(field, "_y", target);
+}
 void Promotion(RE::GFxValue& holder, RE::GFxMovie* movie, double factor, bool narrowColumn, std::vector<RE::GFxValue>& visited)
 {
     RE::GFxValue background, backgroundGeometry, label, labelGeometry, field, fieldGeometry, hint, hintGeometry, list;
@@ -184,41 +239,17 @@ void Promotion(RE::GFxValue& holder, RE::GFxMovie* movie, double factor, bool na
         return;
     }
 
-    // The previous 440px banner grew leftward across the save-preview column.
-    // Reflow the label inside the main-list column instead. MainListHolder's
-    // native transition still moves all three children together.
-    const double width = std::clamp(listBounds->right - listBounds->left, 180.0, 440.0);
-    std::optional<Rect> keyBounds;
-    for (const char* key : {"KEY_T", "PS_Y", "DURANGO_Y", "NX_X"}) {
-        RE::GFxValue icon, visible;
-        if (Display(hint, key, icon) && icon.GetMember("_visible", &visible) && visible.IsBool() && visible.GetBool()) {
-            keyBounds = Bounds(icon, holder);
-            if (keyBounds) break;
-        }
+    // Load page: the banner sits in the narrow main-list column. Reflowing it
+    // there drew two wrapped copies over each other in 1.0.1-test2. Keep the
+    // authored single-line box and let larger glyphs shrink to fit it.
+    Transform(hint, hintGeometry, 1, 0, 0);
+    for (const char* key : {"_x", "_y", "_width"})
+        if (const auto value = Number(fieldGeometry, key); value && Number(field, key) != value) Set(field, key, *value);
+    for (const char* key : {"wordWrap", "multiline"}) {
+        RE::GFxValue original;
+        if (fieldGeometry.GetMember(key, &original)) field.SetMember(key, original);
     }
-    const double keyWidth = keyBounds ? keyBounds->right - keyBounds->left : 28 * factor;
-    const double keyHeight = keyBounds ? keyBounds->bottom - keyBounds->top : 28 * factor;
-    const double textWidth = (std::max)(80.0, width - keyWidth - 28);
-    const double labelScale = std::abs(*Number(labelGeometry, "_xscale")) / 100;
-    FlowText(field, fieldGeometry, movie, factor, textWidth / labelScale,
-        *Number(fieldGeometry, "_x"), *Number(fieldGeometry, "_y"));
-    const auto labelBounds = Bounds(label, holder);
-    if (!labelBounds) return;
-    const double height = (std::max)(keyHeight, labelBounds->bottom - labelBounds->top) + 20;
-    const double left = listBounds->right - width, top = listBounds->top - 14 - height;
-    const double sx = width / (backgroundBounds->right - backgroundBounds->left);
-    const double sy = height / (backgroundBounds->bottom - backgroundBounds->top);
-    RE::GFxValue::DisplayInfo frame;
-    frame.SetScale(*Number(backgroundGeometry, "_xscale") * sx, *Number(backgroundGeometry, "_yscale") * sy);
-    frame.SetPosition(left - (backgroundBounds->left - *Number(backgroundGeometry, "_x")) * sx,
-        top - (backgroundBounds->top - *Number(backgroundGeometry, "_y")) * sy);
-    background.SetDisplayInfo(frame);
-    Set(label, "_x", *Number(labelGeometry, "_x") + left + keyWidth + 18 - labelBounds->left);
-    Set(label, "_y", *Number(labelGeometry, "_y") + top + 10 - labelBounds->top);
-    if (keyBounds) {
-        Set(hint, "_x", *Number(hintGeometry, "_x") + left + 10 - keyBounds->left);
-        Set(hint, "_y", *Number(hintGeometry, "_y") + top + (height - keyHeight) / 2 - keyBounds->top);
-    }
+    ResizeInPlace(field, movie, factor, true);
 }
 void News(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::vector<RE::GFxValue>& visited)
 {
@@ -302,6 +333,64 @@ bool PrepareMainMenu(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std
         News(node, movie, factor, visited);
     }
     if (node.HasMember("PlayerInfoText") && node.HasMember("List_mc")) SaveInformation(node, movie, factor, visited);
+    // Confirmation prompts ("Continue from your last saved game?", "Load this
+    // game?") keep their authored boxes so they cannot grow over the lists.
+    for (const char* name : {"ConfirmPanel_mc", "SaveLoadConfirmText"}) {
+        RE::GFxValue panel, field;
+        if (!Display(node, name, panel) || !Display(panel, "textField", field)) continue;
+        Mark(field, visited);
+        ResizeInPlace(field, movie, factor, true);
+    }
     return false;
+}
+
+void PrepareScrollingPanels(RE::GFxValue& node, RE::GFxMovie* movie, double factor, std::vector<RE::GFxValue>& visited)
+{
+    // TutorialMenu (tutorialmenu.swf): HelpText is a scrolling text component
+    // with its own scrollbar, framed by a fixed border and the Exit button.
+    // Growing its height spilled the text past the frame (1.0.1 report).
+    RE::GFxValue help, field, title, buttons;
+    // SE names the title HelpTitle (LE: TitleText); HelpText is a CLIK TextArea.
+    if (Display(node, "HelpText", help) && Display(node, "ButtonRect", buttons) &&
+        (Display(node, "HelpTitle", title) || Display(node, "TitleText", title))) {
+        if (!Display(help, "textField", field)) field = help;
+        RE::GFxValue type;
+        if (field.GetMember("type", &type) && type.IsString() && std::string_view(type.GetString()) == "dynamic") {
+            Mark(help, visited); Mark(field, visited);
+            RE::GFxValue scroll, maxScroll;
+            const double before = field.GetMember("scroll", &scroll) && scroll.IsNumber() ? scroll.GetNumber() : 1;
+            ResizeInPlace(field, movie, factor, false);
+            // Keep the reader's position valid after line count changes.
+            if (field.GetMember("maxscroll", &maxScroll) && maxScroll.IsNumber() && before > maxScroll.GetNumber())
+                field.SetMember("scroll", maxScroll);
+        }
+    }
+    // LockpickingMenu (lockpickingmenu.swf).
+    RE::GFxValue bar, info, row;
+    // Its prompts are spaced in WidgetLayout, after the generic button pass.
+    if (Display(node, "BottomBar_mc", bar) && Display(bar, "InfoRect_mc", info) && Display(bar, "ButtonRect_mc", row) &&
+        row.HasMember("RotatePickButton") && info.HasMember("LockLevelText")) {
+        for (const char* name : {"LockLevelText", "NumLockpicksText"}) {
+            RE::GFxValue text;
+            if (Display(info, name, text)) GrowUpward(text, movie, factor, visited);
+        }
+    }
+    // Console (console.swf): PositionTextFields fixes CommandHistory between
+    // CurrentSelection and CommandEntry. A taller history overlapped the input
+    // line and its own bottom lines (1.0.1 report).
+    RE::GFxValue history, entry, selection;
+    if (Display(node, "CommandHistory", history) && Display(node, "CommandEntry", entry) &&
+        Display(node, "CurrentSelection", selection)) {
+        Mark(history, visited);
+        RE::GFxValue scroll, maxScroll;
+        const bool atBottom = !history.GetMember("scroll", &scroll) || !scroll.IsNumber() ||
+            !history.GetMember("maxscroll", &maxScroll) || !maxScroll.IsNumber() ||
+            scroll.GetNumber() >= maxScroll.GetNumber();
+        ResizeInPlace(history, movie, factor, false);
+        // Native AddHistory pins the newest line; keep that after enlargement,
+        // but leave a Page Up position alone.
+        if (atBottom && history.GetMember("maxscroll", &maxScroll) && maxScroll.IsNumber())
+            history.SetMember("scroll", maxScroll);
+    }
 }
 }

@@ -119,8 +119,31 @@ void SaveTransform(RE::GFxValue& state, const char* prefix, CenteredListTransfor
     for (unsigned i = 0; i < 4; ++i) Set(state, (std::string(prefix) + names[i]).c_str(), values[i]);
 }
 
-bool Viewport(RE::GFxValue& list, RE::GFxValue& state, double anchorY, double factor,
-    std::vector<RE::GFxValue>& visited)
+// Inventory, barter, container and gift menus draw a button bar over the
+// bottom of the lists. The category border runs under it (to y=710 against a
+// bar at 645), so enlarged categories were drawn beneath the bar
+// (1.0.1-test5). Returns the bar's top edge in the list's native space.
+std::optional<double> BarTop(RE::GFxValue& list, RE::GFxMovie* movie, double top)
+{
+    RE::GFxValue owner = list, bar;
+    for (int level = 0; level < 4 && !bar.IsDisplayObject(); ++level) {
+        RE::GFxValue parent;
+        if (!Display(owner, "_parent", parent)) return {};
+        owner = parent;
+        Display(owner, "BottomBar_mc", bar);
+    }
+    if (!bar.IsDisplayObject()) return {};
+    RE::GFxValue point;
+    movie->CreateObject(&point);
+    Set(point, "x", 0); Set(point, "y", 0);
+    if (!bar.Invoke("localToGlobal", nullptr, &point, 1) || !list.Invoke("globalToLocal", nullptr, &point, 1)) return {};
+    const auto y = Number(point, "y");
+    // Ignore a bar that is not below the list's top (another layout).
+    if (!y || *y <= top) return {};
+    return *y;
+}
+bool Viewport(RE::GFxValue& list, RE::GFxMovie* movie, RE::GFxValue& state, double anchorX, double anchorY,
+    double factor, std::vector<RE::GFxValue>& visited)
 {
     constexpr const char* name = "__bigTextCenteredMask";
     RE::GFxValue mask;
@@ -144,8 +167,12 @@ bool Viewport(RE::GFxValue& list, RE::GFxValue& state, double anchorY, double fa
         const auto left = Number(bounds, "xMin"), top = Number(bounds, "yMin");
         const auto right = Number(bounds, "xMax"), bottom = Number(bounds, "yMax");
         if (!left || !top || !right || !bottom || *right <= *left || *bottom <= *top) return false;
-        Set(state, "viewLeft", *left); Set(state, "viewTop", *top);
-        Set(state, "viewRight", *right); Set(state, "viewBottom", *bottom);
+        // The column is the border, widened to the native label where an authored
+        // label already reaches past it, so enlargement never clips less than 100%.
+        Set(state, "viewLeft", (std::min)(*left, Number(state, "fieldLeft").value_or(*left)));
+        Set(state, "viewTop", *top);
+        Set(state, "viewRight", (std::max)(*right, Number(state, "fieldRight").value_or(*right)));
+        Set(state, "viewBottom", (std::min)(*bottom, BarTop(list, movie, *top).value_or(*bottom)));
     }
     if (!Display(list, name, mask)) {
         RE::GFxValue depth;
@@ -156,8 +183,12 @@ bool Viewport(RE::GFxValue& list, RE::GFxValue& state, double anchorY, double fa
     } else if (Number(state, "maskCreated").value_or(0) == 0) return false; // Never take over another clip.
     Mark(mask, visited);
     if (Number(state, "maskActive").value_or(0) != 0 && Number(state, "maskFactor") == factor) return true;
-    const auto rect = CenteredListMask({*Number(state, "viewLeft"), *Number(state, "viewTop"),
-        *Number(state, "viewRight"), *Number(state, "viewBottom")}, anchorY, factor);
+    auto rect = CenteredListMask({*Number(state, "viewLeft"), *Number(state, "viewTop"),
+        *Number(state, "viewRight"), *Number(state, "viewBottom")}, anchorX, anchorY, factor);
+    if (Number(state, "widened").value_or(0) != 0) {
+        // The column background grows with the text, so the horizontal clip does too.
+        rect.left = *Number(state, "viewLeft"); rect.right = *Number(state, "viewRight");
+    }
     RE::GFxValue::DisplayInfo transform;
     transform.SetPosition(0, 0); transform.SetScale(100, 100);
     if (!mask.SetDisplayInfo(transform) || !mask.Invoke("clear")) return false;
@@ -175,6 +206,77 @@ bool Viewport(RE::GFxValue& list, RE::GFxValue& state, double anchorY, double fa
         return false;
     }
     Set(state, "maskActive", 1); Set(state, "maskFactor", factor);
+    return true;
+}
+// Keep each enlarged row label inside the native column. Only the label box is
+// narrowed (and restored at 100%); row clips, hit areas, spacing and the native
+// scroll capacity are untouched. Long names use the native shrink auto-size.
+void FitRowLabels(ListShape& shape, RE::GFxValue& list, RE::GFxValue& state, RE::GFxMovie* movie, double factor)
+{
+    const auto viewLeft = Number(state, "viewLeft"), viewRight = Number(state, "viewRight");
+    const auto anchorX = Number(state, "anchorX");
+    for (auto& row : shape.rows) {
+        RE::GFxValue field, saved;
+        if (!Display(row, "textField", field)) continue;
+        const bool owned = field.GetMember("__bigTextListLabel", &saved) && saved.IsObject();
+        if (factor == 1 || !viewLeft || !viewRight || !anchorX) {
+            if (!owned) continue;
+            const auto x = Number(saved, "x"), width = Number(saved, "width");
+            if (x && Number(field, "_x") != x) Set(field, "_x", *x);
+            if (width && Number(field, "_width") != width) Set(field, "_width", *width);
+            RE::GFxValue autoSize;
+            if (saved.GetMember("textAutoSize", &autoSize) && autoSize.IsString()) field.SetMember("textAutoSize", autoSize);
+            continue;
+        }
+        const auto x = Number(field, "_x"), width = Number(field, "_width");
+        if (!x || !width || *width <= 1) continue;
+        if (!owned) {
+            movie->CreateObject(&saved);
+            Set(saved, "x", *x); Set(saved, "width", *width);
+            RE::GFxValue autoSize;
+            if (field.GetMember("textAutoSize", &autoSize) && autoSize.IsString()) saved.SetMember("textAutoSize", autoSize);
+            if (!field.SetMember("__bigTextListLabel", saved)) continue;
+        }
+        const auto nativeX = Number(saved, "x"), nativeWidth = Number(saved, "width");
+        if (!nativeX || !nativeWidth) continue;
+        // Affine map from field-space x to list-space x, from the current box.
+        const auto bounds = ListTextBounds(field, row, list, movie);
+        if (!bounds || bounds->right - bounds->left <= 0) continue;
+        const double ratio = (bounds->right - bounds->left) / *width;
+        const double origin = bounds->left - ratio * *x;
+        const ListSpan native{origin + ratio * *nativeX, origin + ratio * (*nativeX + *nativeWidth)};
+        const auto visible = CenteredListMask({*viewLeft, 0, *viewRight, 1}, *anchorX, 0, factor);
+        const auto fitted = FitListLabel(native, {visible.left, visible.right});
+        const double nextX = (fitted.left - origin) / ratio, nextWidth = (fitted.right - fitted.left) / ratio;
+        if (std::abs(nextX - *x) > .25) Set(field, "_x", nextX);
+        if (std::abs(nextWidth - *width) > .25) Set(field, "_width", nextWidth);
+        field.SetMember("textAutoSize", RE::GFxValue("shrink"));
+    }
+}
+// Left-aligned item lists (inventory, barter, container, magic) sit in a holder
+// whose ListBackground draws the column and its divider. Widen that background
+// with the text so long names keep the full size (Maria, 1.0.1-test3), instead
+// of narrowing them to the native column. Returns true when the column widened.
+bool WidenColumn(RE::GFxValue& list, RE::GFxValue& state, double factor)
+{
+    if (Number(state, "leftAligned").value_or(0) == 0) return false;
+    RE::GFxValue holder, background;
+    if (!Display(list, "_parent", holder) || !Display(holder, "ListBackground", background)) return false;
+    // Only the item column may grow. The category column is left-aligned too,
+    // and widening its background runs it over the item list's divider.
+    RE::GFxValue name;
+    if (!holder.GetMember("_name", &name) || !name.IsString() ||
+        std::string_view(name.GetString()) != "ItemsListHolder")
+        return false;
+    if (!Number(state, "backgroundXScale")) {
+        const auto scale = Number(background, "_xscale");
+        if (!scale || std::abs(*scale) < .01) return false;
+        Set(state, "backgroundXScale", *scale);
+    }
+    const double target = *Number(state, "backgroundXScale") * factor;
+    if (const auto current = Number(background, "_xscale"); !current || std::abs(*current - target) > .05)
+        Set(background, "_xscale", target);
+    Set(state, "widened", factor > 1 ? 1 : 0);
     return true;
 }
 }
@@ -218,6 +320,8 @@ bool ResizeCenteredList(RE::GFxValue& list, RE::GFxMovie* movie, double factor,
         SaveTransform(state, "base_", *current);
         SaveTransform(state, "last_", *current);
         Set(state, "anchorX", anchorX);
+        Set(state, "fieldLeft", bounds->left); Set(state, "fieldRight", bounds->right);
+        Set(state, "leftAligned", anchorX == bounds->left ? 1 : 0);
         double anchorY = Number(list, "fCenterY").value_or((bounds->top + bounds->bottom) / 2);
         if (dialogue) {
             RE::GFxValue point;
@@ -249,7 +353,8 @@ bool ResizeCenteredList(RE::GFxValue& list, RE::GFxMovie* movie, double factor,
     // native holder owns clipping; attaching another dynamic mask to the list
     // interferes with the dialogue reveal animation. Still enlarge its rows
     // together around the selected entry, preserving native input/scrolling.
-    if (shape->scrolling && !dialogue && !Viewport(list, state, *anchorY, factor, visited) &&
+    const bool widened = shape->scrolling && !dialogue && WidenColumn(list, state, factor);
+    if (shape->scrolling && !dialogue && !Viewport(list, movie, state, *anchorX, *anchorY, factor, visited) &&
         Number(state, "viewportWarning").value_or(0) == 0) {
         SKSE::log::warn("Centered list viewport unavailable; retaining requested text magnification {}", factor);
         Set(state, "viewportWarning", 1);
@@ -258,6 +363,9 @@ bool ResizeCenteredList(RE::GFxValue& list, RE::GFxMovie* movie, double factor,
     info.SetPosition(target.x, target.y);
     info.SetScale(target.xScale, target.yScale);
     if (!scaled.SetDisplayInfo(info)) return true;
+    // A widened column already fits enlarged names; only narrow (shrink) labels
+    // in lists whose column cannot grow, such as the right-aligned categories.
+    if (shape->scrolling && !dialogue) FitRowLabels(*shape, list, state, movie, widened ? 1 : factor);
     SaveTransform(state, "base_", original);
     // Store readback so Scaleform's transform rounding cannot compound scaling.
     SaveTransform(state, "last_", ReadTransform(scaled).value_or(target));

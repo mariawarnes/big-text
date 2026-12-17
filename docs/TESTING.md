@@ -21,6 +21,62 @@ These checks have **not** been run in this workspace. Record executable version,
 Release blockers: crashes, timer registration failures in core menus, compounding magnification, inability to restore baseline, unusable navigation at the default scale, or material frame-time regression. Document clipping per menu and distinguish supported ranges from experimental ones.
 
 
+## Overlap fixes after 1.0.1-test (pending in game)
+
+Reported on the 1.0.1 test build (main + quantity-slider fix), photos in the project thread.
+
+- Quest Journal tutorial popup (first journal open, `tutorialmenu.swf`): at 125%, 150% and 250% the help text must stay inside its frame and above the Exit button. Larger text should scroll with the popup's scrollbar or mouse wheel instead of growing the box. The title and Exit button keep their previous behaviour. F8 restores the native text.
+- Inventory, barter and container item lists (vanilla UI): long names such as "Grand Soul Gem (Grand) (2)" must stop at the column divider. Names that would cross it shrink just enough to fit; shorter names keep the full size. The category divider line must not reach past the column either. Check the selected row, rows above and below it, scrolling, mouse hover and clicks, and F8 restoring native widths.
+- Category list: categories keep their alignment and long ones (INGREDIENTS) stay inside the column. The rightward drift seen in the photos looked like camera angle; compare with a straight-on screenshot (F12/Print Screen) to confirm.
+- Console (`~`): run enough commands to fill the history at 150% and 250%. History lines must not overlap each other or the input line; the newest line stays visible after each command, and Page Up/Page Down still scroll. The input line itself is not enlarged (unchanged).
+- Not addressed: the quest title clipped on the right in the journal behind the popup may be the photo crop; recheck with a screenshot.
+
+### Second round after 1.0.1-test2
+
+Checked against Skyrim SE's own `tutorialmenu.swf` and `startmenu.swf` (from `Skyrim - Interface.bsa`) and the test2 BigText.log.
+
+- Tutorial popups (journal, barter): SE names the title `HelpTitle`, so the first fix never matched. The help text (a CLIK TextArea, 350x120) is now pinned to its authored height with auto-size off. At 135% the text must stay above Tab Exit and scroll with the scrollbar or mouse wheel.
+- Main menu: "Continue from your last saved game?" and "Load this game?" keep their authored boxes and shrink to fit instead of growing over the save list. On the load page the "Available Now" banner stays on one line in its authored box and shrinks to fit, with the X key at native size. Compare with F8 at 100%. If the confirm prompt still overlaps the character list there, the overlap is native.
+- Item card: hold Up/Down to scroll fast through the barter list and stop on an item. The card must be the same size as when you step onto that item with single presses.
+- Journal: the log now reports `Quest_Journal.swf` and the `Journal=` size from `[TextSizes]` applies (before, the URL-encoded `Quest%5FJournal.swf` fell back to `Other`).
+- Item list: names that would cross the column shrink, so their text is smaller than short names. That is intended. Other differences in size between rows come from the camera angle.
+
+### Third round after 1.0.1-test3
+
+- Item lists (inventory, barter, container, magic): the column background widens with the text, so long names such as "Common Soul Gem (Common) (2)" stay full size and the divider moves right. Right-aligned category lists still shrink names that would cross their column. The item card may come out a little smaller to stay clear of the wider list.
+- Item card: hold Up/Down, stop on an item and watch it for a few seconds. The card must not drift or pulse. After each change of item it settles once, within about 150 ms, and then stays put.
+
+## Sixth round after 1.0.1-test6
+
+- Barter/inventory/container at 140% and 180%: the item card grows right and
+  down (stopping at the button bar), and the 3D item moves up and right with
+  it, so the item never covers the card title or its type label. The 3D item
+  move applies from the next item selected. BigText.log logs one
+  "Item 3D offset" line; send it along if the item moves the wrong way or too
+  far.
+- Zoom an item (inspect) and back: the zoom must behave as in vanilla.
+- Lockpicking: the Rotate Pick / Rotate Lock / Exit prompts must not overlap,
+  and "Lock Level: Novice" and "Lockpicks Left: N" must show both lines.
+
+## Fifth round after 1.0.1-test5
+
+- Barter/inventory at 140% and 180%: the item card keeps its size when the
+  item column widens. Where there is room it slides right instead of
+  shrinking; it only stops growing once it fills the space between the item
+  column and the screen edge.
+- The last category (BOOKS, FOOD...) is clipped at the top of the E Buy /
+  Tab Exit bar instead of being drawn underneath it. Scroll the categories
+  to the end to check the last one still becomes visible.
+- Change the size several times quickly: the "Big Text: NN%" messages in the
+  top-left must be spaced apart, not drawn on top of each other.
+
+## Fourth round after 1.0.1-test4
+
+- Barter, inventory and container menus at 150% and above: item names must
+  start to the right of the divider between the category and item columns.
+  Only the item column widens now; category names stay inside their own
+  column and shrink to fit if needed.
+
 ## 0.2.5 screenshot regressions (pending in-game verification)
 
 - Aim at Song of the Alchemists: compare F8 off/on at 125%, 150% and 250%. The E button, Read action, item name, weight and value must stay together within the original HUD layout. Repeat with short and long names.
