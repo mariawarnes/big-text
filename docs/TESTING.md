@@ -46,6 +46,13 @@ Checked against Skyrim SE's own `tutorialmenu.swf` and `startmenu.swf` (from `Sk
 - Item lists (inventory, barter, container, magic): the column background widens with the text, so long names such as "Common Soul Gem (Common) (2)" stay full size and the divider moves right. Right-aligned category lists still shrink names that would cross their column. The item card may come out a little smaller to stay clear of the wider list.
 - Item card: hold Up/Down, stop on an item and watch it for a few seconds. The card must not drift or pulse. After each change of item it settles once, within about 150 ms, and then stays put.
 
+## Fourth round after 1.0.1-test4
+
+- Barter, inventory and container menus at 150% and above: item names must
+  start to the right of the divider between the category and item columns.
+  Only the item column widens now; category names stay inside their own
+  column and shrink to fit if needed.
+
 ## 0.2.5 screenshot regressions (pending in-game verification)
 
 - Aim at Song of the Alchemists: compare F8 off/on at 125%, 150% and 250%. The E button, Read action, item name, weight and value must stay together within the original HUD layout. Repeat with short and long names.
